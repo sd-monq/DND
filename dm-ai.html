@@ -639,9 +639,17 @@
           <div style="font-size:0.8rem;font-weight:600;color:var(--gold);margin-bottom:6px">📥 วิธีติดตั้ง Ollama (ครั้งแรก)</div>
           <ol style="font-size:0.75rem;color:var(--text-secondary);margin:0;padding-left:18px;line-height:1.9">
             <li>ดาวน์โหลดจาก <strong style="color:var(--text-primary)">ollama.com</strong> แล้วติดตั้ง</li>
-            <li>เปิด Terminal/Command Prompt แล้วรัน:<br><code>ollama pull llama3.2</code></li>
+            <li>เปิด Command Prompt แล้วรัน:<br><code>ollama pull llama3.2</code></li>
             <li>Ollama จะทำงานเป็น background service อัตโนมัติ</li>
           </ol>
+        </div>
+        <div class="setup-install-box" style="border-color:rgba(232,192,106,0.5);margin-bottom:0.75rem">
+          <div style="font-size:0.78rem;font-weight:600;color:#e8c06a;margin-bottom:5px">⚠️ ถ้าเชื่อมต่อไม่ได้ — ตั้งค่า CORS</div>
+          <div style="font-size:0.73rem;color:var(--text-secondary);line-height:1.8">
+            เปิด Command Prompt รัน:<br>
+            <code>setx OLLAMA_ORIGINS "*"</code><br>
+            แล้วปิด-เปิด Ollama ใหม่ (Restart Ollama app)
+          </div>
         </div>
 
         <div class="form-group">
@@ -651,13 +659,17 @@
 
         <div class="form-group">
           <label class="form-label">Model</label>
-          <select id="ollamaModelSelect">
+          <select id="ollamaModelSelect" onchange="document.getElementById('ollamaModelCustom').value=this.value">
             <option value="llama3.2">llama3.2 — เร็ว, ดีสำหรับ DnD (แนะนำ)</option>
             <option value="llama3.1">llama3.1 — ฉลาดกว่า, ช้ากว่า</option>
             <option value="mistral">mistral — ดีสำหรับภาษาไทย</option>
             <option value="gemma2">gemma2 — Google model</option>
             <option value="phi3">phi3 — เล็กมาก, เร็วมาก</option>
+            <option value="qwen2.5">qwen2.5 — รองรับไทยดีมาก</option>
+            <option value="custom">พิมพ์ชื่อเอง...</option>
           </select>
+          <input type="text" id="ollamaModelCustom" placeholder="ชื่อ model เช่น llama3.2:latest" style="margin-top:5px;font-size:0.82rem;padding:5px 8px"
+            oninput="syncOllamaModelSelect(this.value)">
           <div style="font-size:0.73rem;color:var(--text-muted);margin-top:3px">ดู models เพิ่ม: <span style="color:var(--gold)">ollama.com/search</span> · ติดตั้งด้วย <code style="background:rgba(201,168,76,0.1);padding:1px 5px;border-radius:3px;color:var(--gold)">ollama pull &lt;name&gt;</code></div>
         </div>
 
@@ -840,7 +852,7 @@
             <div class="card-header" style="margin:0;border:none;padding:0">การตั้งค่า</div>
             <div id="apiStatusBadge" class="api-status no"><div class="api-dot"></div>ไม่มี Key</div>
           </div>
-          <div class="form-group" style="margin-bottom:6px">
+          <div class="form-group" style="margin-bottom:6px" id="modelSelectWrap">
             <label class="form-label">Model</label>
             <select id="modelSelect" class="model-select" onchange="currentModel=this.value;Storage.set('dmModel',this.value)">
               <option value="claude-haiku-4-5-20251001">Haiku 4.5 (เร็ว)</option>
@@ -1016,9 +1028,17 @@
       document.getElementById('setupAnthropicPane').classList.toggle('hidden', tab !== 'anthropic');
     }
 
+    function syncOllamaModelSelect(val) {
+      const sel = document.getElementById('ollamaModelSelect');
+      const match = Array.from(sel.options).find(o => o.value === val);
+      sel.value = match ? val : 'custom';
+    }
+
     function saveSetupOllama() {
       const url = document.getElementById('ollamaUrlInput').value.trim() || 'http://localhost:11434';
-      const model = document.getElementById('ollamaModelSelect').value;
+      const customVal = document.getElementById('ollamaModelCustom').value.trim();
+      const model = customVal || document.getElementById('ollamaModelSelect').value;
+      if (!model || model === 'custom') { alert('กรุณาระบุชื่อ model'); return; }
       const lang = document.getElementById('ollamaLangSelect').value;
 
       ollamaUrl = url;
@@ -1050,7 +1070,13 @@
         resultEl.innerHTML = `✅ เชื่อมต่อสำเร็จ!<br><span style="font-size:0.75rem">Models พร้อมใช้: ${models}</span>`;
       } catch (err) {
         resultEl.className = 'ollama-status-err';
-        resultEl.innerHTML = `❌ เชื่อมต่อไม่ได้: ${err.message}<br><span style="font-size:0.75rem">ตรวจสอบว่า Ollama กำลังทำงานอยู่</span>`;
+        const isCORS = err instanceof TypeError;
+        resultEl.innerHTML = isCORS
+          ? `❌ CORS Error — browser บล็อกการเชื่อมต่อ<br>
+             <span style="font-size:0.73rem;line-height:1.7">เปิด Command Prompt รัน:<br>
+             <code style="background:rgba(201,168,76,0.15);padding:1px 6px;border-radius:3px;color:var(--gold)">setx OLLAMA_ORIGINS "*"</code><br>
+             แล้วปิด-เปิด Ollama ใหม่</span>`
+          : `❌ เชื่อมต่อไม่ได้: ${err.message}<br><span style="font-size:0.75rem">ตรวจสอบว่า Ollama กำลังทำงานอยู่</span>`;
       }
     }
 
@@ -1096,7 +1122,9 @@
     function openSetup() {
       document.getElementById('apiKeyInput').value = apiKey;
       document.getElementById('ollamaUrlInput').value = ollamaUrl;
-      document.getElementById('ollamaModelSelect').value = ollamaModel;
+      const customInp = document.getElementById('ollamaModelCustom');
+      customInp.value = ollamaModel;
+      syncOllamaModelSelect(ollamaModel);
       document.getElementById('setupError').classList.add('hidden');
       document.getElementById('ollamaTestResult').classList.add('hidden');
       switchSetupTab(aiBackend === 'ollama' ? 'ollama' : 'anthropic');
@@ -1110,17 +1138,35 @@
 
     function updateApiStatus() {
       const badge = document.getElementById('apiStatusBadge');
+      const selWrap = document.getElementById('modelSelectWrap');
+
       if (aiBackend === 'ollama') {
         badge.className = 'api-status ok';
-        badge.innerHTML = `<div class="api-dot"></div>Ollama (${ollamaModel})`;
-      } else if (apiKey) {
-        badge.className = 'api-status ok';
-        badge.innerHTML = '<div class="api-dot"></div>พร้อมใช้งาน';
+        badge.innerHTML = `<div class="api-dot"></div>Ollama`;
+        // Replace dropdown with Ollama model picker
+        const knownModels = ['llama3.2','llama3.1','mistral','gemma2','phi3','qwen2.5'];
+        const extraOpt = !knownModels.includes(ollamaModel)
+          ? `<option value="${ollamaModel}" selected>${ollamaModel}</option>` : '';
+        const opts = knownModels.map(m =>
+          `<option value="${m}"${m === ollamaModel ? ' selected' : ''}>${m}</option>`
+        ).join('') + extraOpt;
+        selWrap.innerHTML = `<label class="form-label">Ollama Model</label>
+          <select id="modelSelect" class="model-select" onchange="ollamaModel=this.value;Storage.set('ollamaModel',this.value)">${opts}</select>`;
       } else {
-        badge.className = 'api-status no';
-        badge.innerHTML = '<div class="api-dot"></div>ไม่มี Key';
+        selWrap.innerHTML = `
+          <label class="form-label">Model</label>
+          <select id="modelSelect" class="model-select" onchange="currentModel=this.value;Storage.set('dmModel',this.value)">
+            <option value="claude-haiku-4-5-20251001"${currentModel==='claude-haiku-4-5-20251001'?' selected':''}>Haiku 4.5 (เร็ว)</option>
+            <option value="claude-sonnet-4-6"${currentModel==='claude-sonnet-4-6'?' selected':''}>Sonnet 4.6 (ฉลาด)</option>
+          </select>`;
+        if (apiKey) {
+          badge.className = 'api-status ok';
+          badge.innerHTML = '<div class="api-dot"></div>พร้อมใช้งาน';
+        } else {
+          badge.className = 'api-status no';
+          badge.innerHTML = '<div class="api-dot"></div>ไม่มี Key';
+        }
       }
-      document.getElementById('modelSelect').value = currentModel;
     }
 
     // ── Style ─────────────────────────────────────────────────────────────────
@@ -1964,7 +2010,15 @@ ${sessionContext}${combatContext}
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-      } catch {
+      } catch (e) {
+        const isCORS = e instanceof TypeError;
+        if (isCORS) {
+          throw new Error(
+            `CORS Error — เปิด Command Prompt แล้วรัน:\n` +
+            `setx OLLAMA_ORIGINS "*"\n` +
+            `แล้วปิด-เปิด Ollama ใหม่ แล้วลองอีกครั้ง`
+          );
+        }
         throw new Error(`ไม่สามารถเชื่อมต่อ Ollama ได้ — ตรวจสอบว่า Ollama กำลังทำงาน (${ollamaUrl})`);
       }
 
