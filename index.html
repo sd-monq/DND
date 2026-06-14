@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DnD Companion</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .hero {
+      text-align: center;
+      padding: 4rem 1rem 3rem;
+    }
+    .hero-title {
+      font-family: 'Cinzel', serif;
+      font-size: 3.5rem;
+      color: var(--gold);
+      text-shadow: 0 0 40px var(--glow-gold), 0 2px 4px rgba(0,0,0,0.8);
+      margin-bottom: 0.5rem;
+      letter-spacing: 2px;
+    }
+    .hero-sub {
+      font-size: 1.2rem;
+      color: var(--text-secondary);
+      margin-bottom: 0.5rem;
+    }
+    .hero-divider {
+      width: 200px;
+      height: 2px;
+      background: linear-gradient(to right, transparent, var(--gold), transparent);
+      margin: 1.5rem auto;
+    }
+    .feature-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.5rem;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+    .feature-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 2.5rem 2rem;
+      text-decoration: none;
+      color: var(--text-primary);
+      text-align: center;
+      transition: all 0.25s;
+      position: relative;
+      overflow: hidden;
+      display: block;
+    }
+    .feature-card::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, transparent 60%, rgba(201,168,76,0.04));
+      pointer-events: none;
+    }
+    .feature-card:hover {
+      border-color: var(--border-gold);
+      transform: translateY(-4px);
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5), 0 0 30px var(--glow-gold);
+    }
+    .feature-icon {
+      font-size: 3rem;
+      margin-bottom: 1rem;
+      display: block;
+      filter: drop-shadow(0 0 8px rgba(201,168,76,0.4));
+    }
+    .feature-card h2 {
+      font-family: 'Cinzel', serif;
+      font-size: 1.3rem;
+      color: var(--gold);
+      margin-bottom: 0.5rem;
+    }
+    .feature-card p {
+      color: var(--text-secondary);
+      font-size: 1rem;
+    }
+    .bottom-text {
+      text-align: center;
+      margin-top: 3rem;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+    }
+    .ornament {
+      text-align: center;
+      color: var(--gold-dim);
+      font-size: 1.2rem;
+      letter-spacing: 8px;
+      margin: 1rem 0;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand">⚔️ DnD Companion</a>
+    <ul class="nav-links">
+      <li><a href="index.html">หน้าหลัก</a></li>
+      <li><a href="character-sheet.html">Character</a></li>
+      <li><a href="dice-roller.html">Dice</a></li>
+      <li><a href="initiative-tracker.html">Combat</a></li>
+      <li><a href="session-notes.html">Notes</a></li>
+      <li><a href="dm-ai.html">🤖 DM AI</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <div class="hero">
+      <h1 class="hero-title">⚔️ DnD Companion</h1>
+      <p class="hero-sub">เครื่องมือสำหรับการผจญภัยทุก Session</p>
+      <div class="hero-divider"></div>
+    </div>
+
+    <!-- Last Session Widget (populated by autosave.js) -->
+    <div id="lastSessionWidget" style="max-width:900px;margin:0 auto 2rem"></div>
+
+    <div class="feature-grid">
+      <a href="character-sheet.html" class="feature-card">
+        <span class="feature-icon">🧙</span>
+        <h2>Character Sheet</h2>
+        <p>สร้างและจัดการตัวละคร D&D 5e<br>Stats, HP, Skills, Spells, Equipment</p>
+      </a>
+      <a href="dice-roller.html" class="feature-card">
+        <span class="feature-icon">🎲</span>
+        <h2>Dice Roller</h2>
+        <p>ทอยลูกเต๋า d4, d6, d8, d10, d12, d20<br>พร้อม Advantage / Disadvantage</p>
+      </a>
+      <a href="initiative-tracker.html" class="feature-card">
+        <span class="feature-icon">⚔️</span>
+        <h2>Initiative Tracker</h2>
+        <p>จัดการลำดับการต่อสู้<br>ติดตาม HP และ Conditions</p>
+      </a>
+      <a href="session-notes.html" class="feature-card">
+        <span class="feature-icon">📜</span>
+        <h2>Session Notes</h2>
+        <p>บันทึก Campaign Log, NPCs<br>Quests และ World Notes</p>
+      </a>
+    </div>
+
+    <div class="ornament">· · · ✦ · · ·</div>
+    <p class="bottom-text">May your rolls be high and your adventures legendary.</p>
+  </main>
+
+  <script src="js/storage.js"></script>
+  <script src="js/autosave.js"></script>
+</body>
+</html>
