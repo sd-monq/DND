@@ -1,0 +1,715 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Session Notes — DnD Companion</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .notes-layout {
+      display: grid;
+      grid-template-columns: 260px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    /* Sidebar */
+    .sidebar { position: sticky; top: 74px; }
+
+    .sidebar-section { margin-bottom: 1rem; }
+
+    .sidebar-section-title {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      padding: 6px 1rem;
+    }
+
+    .campaign-item {
+      padding: 10px 1rem;
+      cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    .campaign-item:hover { background: rgba(201,168,76,0.05); }
+    .campaign-item.active { background: rgba(201,168,76,0.1); }
+
+    .campaign-name {
+      font-family: 'Cinzel', serif;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+    }
+    .campaign-item.active .campaign-name { color: var(--gold); }
+
+    .campaign-meta { font-size: 0.75rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* Tabs */
+    .main-area { }
+
+    /* Sessions */
+    .session-item {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      margin-bottom: 10px;
+      overflow: hidden;
+      transition: border-color 0.15s;
+    }
+    .session-item:hover { border-color: var(--border-gold); }
+
+    .session-header {
+      padding: 1rem 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .session-number {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-gold);
+      border-radius: 6px;
+      padding: 4px 10px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.8rem;
+      color: var(--gold);
+      min-width: 50px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .session-title-wrap { flex: 1; }
+
+    .session-title {
+      font-family: 'Cinzel', serif;
+      font-size: 1rem;
+      color: var(--text-primary);
+    }
+
+    .session-date { font-size: 0.8rem; color: var(--text-muted); margin-top: 2px; }
+
+    .session-body {
+      padding: 0 1.25rem 1.25rem;
+      border-top: 1px solid var(--border);
+      animation: fadeIn 0.15s ease;
+    }
+
+    .session-section-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin: 1rem 0 0.4rem;
+    }
+
+    /* NPCs */
+    .npc-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+
+    .npc-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.85rem;
+      position: relative;
+    }
+
+    .npc-name {
+      font-family: 'Cinzel', serif;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .npc-race { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 6px; }
+    .npc-desc { font-size: 0.9rem; color: var(--text-secondary); }
+
+    .npc-status {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+    }
+
+    /* Quests */
+    .quest-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .quest-item:last-child { border-bottom: none; }
+
+    .quest-status-btn {
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      margin-top: 2px;
+      transition: all 0.15s;
+    }
+    .quest-status-btn.active { background: var(--gold); border-color: var(--gold); }
+    .quest-status-btn.complete { background: var(--success-light); border-color: var(--success-light); }
+    .quest-status-btn.failed { background: var(--danger-light); border-color: var(--danger-light); }
+
+    .quest-name { font-weight: 600; font-size: 0.95rem; }
+    .quest-name.complete { text-decoration: line-through; color: var(--text-muted); }
+    .quest-desc { font-size: 0.85rem; color: var(--text-muted); margin-top: 2px; }
+
+    /* World Notes */
+    .world-section { margin-bottom: 1.5rem; }
+    .world-section h3 {
+      font-family: 'Cinzel', serif;
+      font-size: 0.9rem;
+      color: var(--gold);
+      margin-bottom: 0.75rem;
+    }
+
+    /* Empty */
+    .no-campaign {
+      text-align: center;
+      padding: 5rem 2rem;
+      color: var(--text-muted);
+    }
+
+    .expand-arrow {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      transition: transform 0.2s;
+      flex-shrink: 0;
+    }
+    .session-item.expanded .expand-arrow { transform: rotate(90deg); }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand">⚔️ DnD Companion</a>
+    <ul class="nav-links">
+      <li><a href="index.html">หน้าหลัก</a></li>
+      <li><a href="character-sheet.html">Character</a></li>
+      <li><a href="dice-roller.html">Dice</a></li>
+      <li><a href="initiative-tracker.html">Combat</a></li>
+      <li><a href="session-notes.html" class="active">Notes</a></li>
+      <li><a href="dm-ai.html">🤖 DM AI</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>📜 Session Notes</h1>
+      <p>บันทึก Campaign Log, NPCs, Quests และ World Notes</p>
+    </div>
+
+    <div class="notes-layout">
+      <!-- Sidebar: Campaign list -->
+      <div>
+        <div class="sidebar">
+          <div class="card" style="padding:0;overflow:hidden">
+            <div class="sidebar-header">
+              <span>Campaigns</span>
+              <button class="btn btn-gold btn-sm" onclick="openNewCampaignModal()">+ New</button>
+            </div>
+            <ul class="sidebar-list" id="campaignList">
+              <li style="padding:1.5rem;text-align:center;color:var(--text-muted);font-size:0.85rem">
+                ยังไม่มี Campaign<br>กด "+ New" เพื่อสร้าง
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main content -->
+      <div id="mainArea">
+        <div class="no-campaign">
+          <div style="font-size:3rem;margin-bottom:1rem">📜</div>
+          <p style="font-size:1.1rem;margin-bottom:0.5rem">เลือกหรือสร้าง Campaign</p>
+          <p style="font-size:0.9rem">ใช้แถบด้านซ้ายเพื่อจัดการ Campaign ของคุณ</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- New Campaign Modal -->
+  <div id="modalNewCampaign" class="modal-overlay hidden" onclick="if(event.target===this)closeModal('modalNewCampaign')">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">สร้าง Campaign ใหม่</span>
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="closeModal('modalNewCampaign')">×</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ชื่อ Campaign</label>
+        <input type="text" id="campaignNameInput" placeholder="เช่น Lost Mines of Phandelver" onkeydown="if(event.key==='Enter')saveCampaign()">
+      </div>
+      <div class="form-group">
+        <label class="form-label">คำอธิบาย (ไม่บังคับ)</label>
+        <textarea id="campaignDescInput" placeholder="สรุปเรื่องราวโดยย่อ..."></textarea>
+      </div>
+      <div class="flex gap-1 mt-2">
+        <button class="btn btn-gold grow" onclick="saveCampaign()">สร้าง Campaign</button>
+        <button class="btn btn-ghost" onclick="closeModal('modalNewCampaign')">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Session Modal -->
+  <div id="modalNewSession" class="modal-overlay hidden" onclick="if(event.target===this)closeModal('modalNewSession')">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">เพิ่ม Session ใหม่</span>
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="closeModal('modalNewSession')">×</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ชื่อ Session</label>
+        <input type="text" id="sessionTitleInput" placeholder="เช่น The Goblin Ambush">
+      </div>
+      <div class="form-group">
+        <label class="form-label">วันที่เล่น</label>
+        <input type="date" id="sessionDateInput">
+      </div>
+      <div class="form-group">
+        <label class="form-label">สรุปเหตุการณ์</label>
+        <textarea id="sessionSummaryInput" rows="3" placeholder="เกิดอะไรขึ้นใน session นี้..."></textarea>
+      </div>
+      <div class="form-group">
+        <label class="form-label">โน้ตละเอียด</label>
+        <textarea id="sessionNotesInput" rows="4" placeholder="รายละเอียด clues, items, secrets..."></textarea>
+      </div>
+      <div class="flex gap-1 mt-2">
+        <button class="btn btn-gold grow" onclick="saveSession()">บันทึก Session</button>
+        <button class="btn btn-ghost" onclick="closeModal('modalNewSession')">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New NPC Modal -->
+  <div id="modalNewNPC" class="modal-overlay hidden" onclick="if(event.target===this)closeModal('modalNewNPC')">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">เพิ่ม NPC</span>
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="closeModal('modalNewNPC')">×</button>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label">ชื่อ</label>
+          <input type="text" id="npcNameInput" placeholder="ชื่อ NPC">
+        </div>
+        <div class="form-group">
+          <label class="form-label">เผ่าพันธุ์ / ประเภท</label>
+          <input type="text" id="npcRaceInput" placeholder="Human, Elf, Dragon...">
+        </div>
+      </div>
+      <div class="form-row form-row-2">
+        <div class="form-group">
+          <label class="form-label">ที่อยู่</label>
+          <input type="text" id="npcLocationInput" placeholder="เมือง / สถานที่">
+        </div>
+        <div class="form-group">
+          <label class="form-label">สถานะ</label>
+          <select id="npcStatusInput">
+            <option value="alive">มีชีวิต</option>
+            <option value="dead">เสียชีวิต</option>
+            <option value="unknown">ไม่ทราบ</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ความสัมพันธ์กับปาร์ตี้</label>
+        <select id="npcRelationInput">
+          <option value="neutral">Neutral</option>
+          <option value="ally">Ally / มิตร</option>
+          <option value="enemy">Enemy / ศัตรู</option>
+          <option value="unknown">Unknown</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">คำอธิบาย</label>
+        <textarea id="npcDescInput" rows="3" placeholder="บุคลิก, แรงจูงใจ, ข้อมูลสำคัญ..."></textarea>
+      </div>
+      <div class="flex gap-1 mt-2">
+        <button class="btn btn-gold grow" onclick="saveNPC()">บันทึก NPC</button>
+        <button class="btn btn-ghost" onclick="closeModal('modalNewNPC')">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- New Quest Modal -->
+  <div id="modalNewQuest" class="modal-overlay hidden" onclick="if(event.target===this)closeModal('modalNewQuest')">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title">เพิ่ม Quest</span>
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="closeModal('modalNewQuest')">×</button>
+      </div>
+      <div class="form-group">
+        <label class="form-label">ชื่อ Quest</label>
+        <input type="text" id="questNameInput" placeholder="เช่น Rescue the Village Elder">
+      </div>
+      <div class="form-group">
+        <label class="form-label">รายละเอียด</label>
+        <textarea id="questDescInput" rows="3" placeholder="เป้าหมาย, rewards, เงื่อนไข..."></textarea>
+      </div>
+      <div class="flex gap-1 mt-2">
+        <button class="btn btn-gold grow" onclick="saveQuest()">เพิ่ม Quest</button>
+        <button class="btn btn-ghost" onclick="closeModal('modalNewQuest')">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/autosave.js"></script>
+  <script>
+    let data = Storage.get('notes', { campaigns: [] });
+    let currentCampaignId = Storage.get('currentCampaignId', null);
+
+    function currentCampaign() {
+      return data.campaigns.find(c => c.id === currentCampaignId);
+    }
+
+    function save() {
+      Storage.set('notes', data);
+    }
+
+    // ===== CAMPAIGNS =====
+    function openNewCampaignModal() {
+      document.getElementById('campaignNameInput').value = '';
+      document.getElementById('campaignDescInput').value = '';
+      openModal('modalNewCampaign');
+      setTimeout(() => document.getElementById('campaignNameInput').focus(), 100);
+    }
+
+    function saveCampaign() {
+      const name = document.getElementById('campaignNameInput').value.trim();
+      if (!name) { toast('กรุณาใส่ชื่อ Campaign', 'error'); return; }
+      const c = {
+        id: Date.now(),
+        name,
+        desc: document.getElementById('campaignDescInput').value.trim(),
+        sessions: [],
+        npcs: [],
+        quests: [],
+        worldNotes: '',
+        createdAt: new Date().toLocaleDateString('th-TH')
+      };
+      data.campaigns.push(c);
+      save();
+      closeModal('modalNewCampaign');
+      selectCampaign(c.id);
+      renderCampaignList();
+      toast(`สร้าง Campaign "${name}" แล้ว`, 'success');
+    }
+
+    function selectCampaign(id) {
+      currentCampaignId = id;
+      Storage.set('currentCampaignId', id);
+      renderCampaignList();
+      renderMain();
+    }
+
+    function deleteCampaign(id) {
+      const c = data.campaigns.find(x => x.id === id);
+      if (!confirm(`ลบ Campaign "${c?.name}" และข้อมูลทั้งหมด?`)) return;
+      data.campaigns = data.campaigns.filter(x => x.id !== id);
+      if (currentCampaignId === id) {
+        currentCampaignId = data.campaigns[0]?.id || null;
+        Storage.set('currentCampaignId', currentCampaignId);
+      }
+      save();
+      renderCampaignList();
+      renderMain();
+    }
+
+    function renderCampaignList() {
+      const list = document.getElementById('campaignList');
+      if (data.campaigns.length === 0) {
+        list.innerHTML = '<li style="padding:1.5rem;text-align:center;color:var(--text-muted);font-size:0.85rem">ยังไม่มี Campaign<br>กด "+ New" เพื่อสร้าง</li>';
+        return;
+      }
+      list.innerHTML = data.campaigns.map(c => `
+        <li class="campaign-item ${c.id === currentCampaignId ? 'active' : ''}" onclick="selectCampaign(${c.id})">
+          <div class="flex-between">
+            <div class="campaign-name">${c.name}</div>
+            <button class="btn btn-danger btn-sm btn-icon" onclick="event.stopPropagation();deleteCampaign(${c.id})" title="ลบ">×</button>
+          </div>
+          <div class="campaign-meta">${c.sessions.length} sessions · ${c.npcs.length} NPCs</div>
+        </li>`).join('');
+    }
+
+    // ===== SESSIONS =====
+    function openNewSessionModal() {
+      document.getElementById('sessionTitleInput').value = '';
+      document.getElementById('sessionDateInput').value = new Date().toISOString().split('T')[0];
+      document.getElementById('sessionSummaryInput').value = '';
+      document.getElementById('sessionNotesInput').value = '';
+      openModal('modalNewSession');
+      setTimeout(() => document.getElementById('sessionTitleInput').focus(), 100);
+    }
+
+    function saveSession() {
+      const c = currentCampaign(); if (!c) return;
+      const title = document.getElementById('sessionTitleInput').value.trim();
+      if (!title) { toast('กรุณาใส่ชื่อ Session', 'error'); return; }
+      const s = {
+        id: Date.now(),
+        number: c.sessions.length + 1,
+        title,
+        date: document.getElementById('sessionDateInput').value,
+        summary: document.getElementById('sessionSummaryInput').value.trim(),
+        notes: document.getElementById('sessionNotesInput').value.trim()
+      };
+      c.sessions.push(s);
+      save();
+      closeModal('modalNewSession');
+      renderMain();
+      toast(`บันทึก Session ${s.number} แล้ว`, 'success');
+    }
+
+    function deleteSession(id) {
+      const c = currentCampaign(); if (!c) return;
+      c.sessions = c.sessions.filter(s => s.id !== id);
+      c.sessions.forEach((s, i) => s.number = i + 1);
+      save();
+      renderMain();
+    }
+
+    function editSessionField(sessionId, field, value) {
+      const c = currentCampaign(); if (!c) return;
+      const s = c.sessions.find(x => x.id === sessionId);
+      if (s) { s[field] = value; save(); }
+    }
+
+    // ===== NPCs =====
+    function openNewNPCModal() {
+      ['npcNameInput','npcRaceInput','npcLocationInput','npcDescInput'].forEach(id => document.getElementById(id).value = '');
+      document.getElementById('npcStatusInput').value = 'alive';
+      document.getElementById('npcRelationInput').value = 'neutral';
+      openModal('modalNewNPC');
+      setTimeout(() => document.getElementById('npcNameInput').focus(), 100);
+    }
+
+    function saveNPC() {
+      const c = currentCampaign(); if (!c) return;
+      const name = document.getElementById('npcNameInput').value.trim();
+      if (!name) { toast('กรุณาใส่ชื่อ NPC', 'error'); return; }
+      c.npcs.push({
+        id: Date.now(),
+        name,
+        race: document.getElementById('npcRaceInput').value.trim(),
+        location: document.getElementById('npcLocationInput').value.trim(),
+        status: document.getElementById('npcStatusInput').value,
+        relation: document.getElementById('npcRelationInput').value,
+        desc: document.getElementById('npcDescInput').value.trim()
+      });
+      save();
+      closeModal('modalNewNPC');
+      renderMain();
+      toast(`เพิ่ม NPC "${name}" แล้ว`, 'success');
+    }
+
+    function deleteNPC(id) {
+      const c = currentCampaign(); if (!c) return;
+      c.npcs = c.npcs.filter(n => n.id !== id);
+      save();
+      renderMain();
+    }
+
+    function npcRelBadge(rel) {
+      if (rel === 'ally') return '<span class="badge badge-green">Ally</span>';
+      if (rel === 'enemy') return '<span class="badge badge-red">Enemy</span>';
+      if (rel === 'unknown') return '<span class="badge badge-gray">Unknown</span>';
+      return '<span class="badge badge-gold">Neutral</span>';
+    }
+
+    function npcStatusBadge(status) {
+      if (status === 'dead') return '<span class="badge badge-red">เสียชีวิต</span>';
+      if (status === 'unknown') return '<span class="badge badge-gray">ไม่ทราบ</span>';
+      return '<span class="badge badge-green">มีชีวิต</span>';
+    }
+
+    // ===== QUESTS =====
+    function openNewQuestModal() {
+      document.getElementById('questNameInput').value = '';
+      document.getElementById('questDescInput').value = '';
+      openModal('modalNewQuest');
+      setTimeout(() => document.getElementById('questNameInput').focus(), 100);
+    }
+
+    function saveQuest() {
+      const c = currentCampaign(); if (!c) return;
+      const name = document.getElementById('questNameInput').value.trim();
+      if (!name) { toast('กรุณาใส่ชื่อ Quest', 'error'); return; }
+      c.quests.push({
+        id: Date.now(),
+        name,
+        desc: document.getElementById('questDescInput').value.trim(),
+        status: 'active'
+      });
+      save();
+      closeModal('modalNewQuest');
+      renderMain();
+      toast(`เพิ่ม Quest "${name}" แล้ว`, 'success');
+    }
+
+    function cycleQuestStatus(id) {
+      const c = currentCampaign(); if (!c) return;
+      const q = c.quests.find(x => x.id === id); if (!q) return;
+      const statuses = ['active', 'complete', 'failed'];
+      const next = statuses[(statuses.indexOf(q.status) + 1) % statuses.length];
+      q.status = next;
+      save();
+      renderMain();
+    }
+
+    function deleteQuest(id) {
+      const c = currentCampaign(); if (!c) return;
+      c.quests = c.quests.filter(q => q.id !== id);
+      save();
+      renderMain();
+    }
+
+    function saveWorldNotes() {
+      const c = currentCampaign(); if (!c) return;
+      c.worldNotes = document.getElementById('worldNotesArea').value;
+      save();
+    }
+
+    // ===== RENDER MAIN =====
+    function renderMain() {
+      const area = document.getElementById('mainArea');
+      const c = currentCampaign();
+      if (!c) {
+        area.innerHTML = `<div class="no-campaign"><div style="font-size:3rem;margin-bottom:1rem">📜</div><p style="font-size:1.1rem">เลือกหรือสร้าง Campaign ด้านซ้าย</p></div>`;
+        return;
+      }
+
+      area.innerHTML = `
+        <div style="margin-bottom:1.5rem">
+          <div class="flex-between mb-2">
+            <div>
+              <h2 style="font-family:'Cinzel',serif;font-size:1.5rem;color:var(--gold)">${c.name}</h2>
+              ${c.desc ? `<p style="color:var(--text-muted);font-size:0.9rem;margin-top:2px">${c.desc}</p>` : ''}
+            </div>
+          </div>
+        </div>
+
+        <div class="tabs" id="mainTabs">
+          <button class="tab-btn active" onclick="switchTab(0)">📅 Sessions (${c.sessions.length})</button>
+          <button class="tab-btn" onclick="switchTab(1)">👥 NPCs (${c.npcs.length})</button>
+          <button class="tab-btn" onclick="switchTab(2)">⚔️ Quests (${c.quests.filter(q=>q.status==='active').length})</button>
+          <button class="tab-btn" onclick="switchTab(3)">🌍 World Notes</button>
+        </div>
+
+        <!-- Sessions Tab -->
+        <div class="tab-panel active" id="tab0">
+          <div class="flex-between mb-2">
+            <div style="font-size:0.9rem;color:var(--text-muted)">${c.sessions.length} sessions บันทึกไว้</div>
+            <button class="btn btn-gold" onclick="openNewSessionModal()">+ เพิ่ม Session</button>
+          </div>
+          ${c.sessions.length === 0
+            ? `<div class="empty-state"><div class="empty-icon">📅</div><p>ยังไม่มี Session — กด "+ เพิ่ม Session" เพื่อเริ่ม</p></div>`
+            : [...c.sessions].reverse().map(s => `
+              <div class="session-item" id="session_${s.id}">
+                <div class="session-header" onclick="toggleSession(${s.id})">
+                  <div class="session-number">S${s.number}</div>
+                  <div class="session-title-wrap">
+                    <div class="session-title">${s.title}</div>
+                    <div class="session-date">${s.date ? new Date(s.date).toLocaleDateString('th-TH', {year:'numeric',month:'long',day:'numeric'}) : '—'}</div>
+                  </div>
+                  <div style="display:flex;gap:6px;align-items:center">
+                    <button class="btn btn-danger btn-sm btn-icon" onclick="event.stopPropagation();deleteSession(${s.id})" title="ลบ">×</button>
+                    <span class="expand-arrow">▶</span>
+                  </div>
+                </div>
+                <div class="session-body hidden" id="sbody_${s.id}">
+                  <div class="session-section-label">สรุปเหตุการณ์</div>
+                  <textarea style="width:100%" rows="3" onchange="editSessionField(${s.id},'summary',this.value)">${s.summary}</textarea>
+                  <div class="session-section-label">โน้ตละเอียด</div>
+                  <textarea style="width:100%" rows="5" onchange="editSessionField(${s.id},'notes',this.value)">${s.notes}</textarea>
+                </div>
+              </div>`).join('')
+          }
+        </div>
+
+        <!-- NPCs Tab -->
+        <div class="tab-panel" id="tab1">
+          <div class="flex-between mb-2">
+            <div style="font-size:0.9rem;color:var(--text-muted)">${c.npcs.length} NPCs ทั้งหมด</div>
+            <button class="btn btn-gold" onclick="openNewNPCModal()">+ เพิ่ม NPC</button>
+          </div>
+          ${c.npcs.length === 0
+            ? `<div class="empty-state"><div class="empty-icon">👥</div><p>ยังไม่มี NPC</p></div>`
+            : `<div class="npc-grid">${c.npcs.map(n => `
+              <div class="npc-card">
+                <div class="npc-status">${npcStatusBadge(n.status)}</div>
+                <div class="npc-name">${n.name}</div>
+                <div class="npc-race">${[n.race, n.location].filter(Boolean).join(' · ')}</div>
+                <div style="margin-bottom:6px">${npcRelBadge(n.relation)}</div>
+                ${n.desc ? `<div class="npc-desc">${n.desc}</div>` : ''}
+                <div style="margin-top:8px">
+                  <button class="btn btn-danger btn-sm" onclick="deleteNPC(${n.id})">ลบ</button>
+                </div>
+              </div>`).join('')}</div>`
+          }
+        </div>
+
+        <!-- Quests Tab -->
+        <div class="tab-panel" id="tab2">
+          <div class="flex-between mb-2">
+            <div style="font-size:0.9rem;color:var(--text-muted)">${c.quests.filter(q=>q.status==='active').length} active · ${c.quests.filter(q=>q.status==='complete').length} complete</div>
+            <button class="btn btn-gold" onclick="openNewQuestModal()">+ เพิ่ม Quest</button>
+          </div>
+          ${c.quests.length === 0
+            ? `<div class="empty-state"><div class="empty-icon">⚔️</div><p>ยังไม่มี Quest</p></div>`
+            : `<div>${c.quests.map(q => {
+                const sc = q.status === 'complete' ? 'complete' : q.status === 'failed' ? 'failed' : 'active';
+                const btnLabel = q.status === 'active' ? '○' : q.status === 'complete' ? '✓' : '✗';
+                return `<div class="quest-item">
+                  <button class="quest-status-btn ${sc}" onclick="cycleQuestStatus(${q.id})" title="เปลี่ยนสถานะ">${btnLabel}</button>
+                  <div style="flex:1">
+                    <div class="quest-name ${sc === 'complete' ? 'complete' : ''}">${q.name}</div>
+                    ${q.desc ? `<div class="quest-desc">${q.desc}</div>` : ''}
+                  </div>
+                  <button class="btn btn-danger btn-sm btn-icon" onclick="deleteQuest(${q.id})">×</button>
+                </div>`;
+              }).join('')}</div>`
+          }
+        </div>
+
+        <!-- World Notes Tab -->
+        <div class="tab-panel" id="tab3">
+          <div class="flex-between mb-2">
+            <span style="color:var(--text-muted);font-size:0.9rem">บันทึกข้อมูล World, Lore, Locations...</span>
+            <button class="btn btn-gold btn-sm" onclick="saveWorldNotes();toast('บันทึกแล้ว','success')">💾 Save</button>
+          </div>
+          <textarea id="worldNotesArea" style="width:100%;min-height:400px;font-size:1rem"
+            onblur="saveWorldNotes()"
+            placeholder="เขียนอะไรก็ได้ที่นี่...&#10;&#10;🗺 Locations:&#10;&#10;📖 Lore & History:&#10;&#10;🎭 Factions:&#10;&#10;📝 Other Notes:"
+          >${c.worldNotes || ''}</textarea>
+        </div>
+      `;
+
+      renderCampaignList();
+    }
+
+    function switchTab(n) {
+      document.querySelectorAll('.tab-btn').forEach((b, i) => b.classList.toggle('active', i === n));
+      document.querySelectorAll('.tab-panel').forEach((p, i) => p.classList.toggle('active', i === n));
+    }
+
+    function toggleSession(id) {
+      const item = document.getElementById(`session_${id}`);
+      const body = document.getElementById(`sbody_${id}`);
+      item.classList.toggle('expanded');
+      body.classList.toggle('hidden');
+    }
+
+    // Init
+    renderCampaignList();
+    renderMain();
+  </script>
+</body>
+</html>

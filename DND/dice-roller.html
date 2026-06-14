@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dice Roller — DnD Companion</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .dice-layout {
+      display: grid;
+      grid-template-columns: 1fr 340px;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .dice-buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .die-btn {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem 0.5rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-align: center;
+      color: var(--text-primary);
+      position: relative;
+      overflow: hidden;
+    }
+    .die-btn:hover { border-color: var(--gold); box-shadow: 0 0 16px var(--glow-gold); transform: translateY(-2px); }
+    .die-btn.selected { border-color: var(--gold); background: rgba(201,168,76,0.12); box-shadow: 0 0 20px var(--glow-gold); }
+
+    .die-shape {
+      font-size: 2.2rem;
+      display: block;
+      margin-bottom: 4px;
+      line-height: 1;
+    }
+
+    .die-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .roll-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .adv-buttons {
+      display: flex;
+      gap: 6px;
+    }
+
+    .adv-btn {
+      flex: 1;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      border-radius: 4px;
+      color: var(--text-secondary);
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .adv-btn:hover { border-color: var(--gold); color: var(--gold); }
+    .adv-btn.selected-adv { background: rgba(74,154,106,0.2); border-color: var(--success-light); color: var(--success-light); }
+    .adv-btn.selected-disadv { background: rgba(192,57,43,0.2); border-color: var(--danger-light); color: var(--danger-light); }
+
+    .roll-btn {
+      width: 100%;
+      padding: 1rem;
+      font-size: 1.1rem;
+      letter-spacing: 2px;
+      margin-bottom: 1.5rem;
+      background: var(--accent-red);
+      border: 2px solid var(--accent-red-hover);
+      color: var(--text-primary);
+      border-radius: 6px;
+      font-family: 'Cinzel', serif;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      text-transform: uppercase;
+    }
+    .roll-btn:hover { background: var(--accent-red-hover); box-shadow: 0 0 20px var(--glow-red); transform: scale(1.01); }
+    .roll-btn:active { transform: scale(0.98); }
+    .roll-btn.rolling { animation: pulse 0.4s ease infinite; }
+
+    /* Result display */
+    .result-area {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1.5rem;
+      text-align: center;
+      min-height: 160px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .result-total {
+      font-family: 'Cinzel', serif;
+      font-size: 4rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-shadow: 0 0 30px var(--glow-gold);
+      line-height: 1;
+      margin-bottom: 0.5rem;
+    }
+    .result-total.crit { color: #4aee6a; text-shadow: 0 0 30px rgba(74,238,106,0.5); }
+    .result-total.fumble { color: var(--danger-light); text-shadow: 0 0 30px var(--glow-red); }
+
+    .result-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      letter-spacing: 2px;
+      text-transform: uppercase;
+    }
+
+    .result-dice {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      justify-content: center;
+      margin-top: 0.75rem;
+    }
+
+    .die-result {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      animation: diceLand 0.4s ease;
+    }
+    .die-result.max { border-color: #4aee6a; color: #4aee6a; box-shadow: 0 0 8px rgba(74,238,106,0.3); }
+    .die-result.min { border-color: var(--danger-light); color: var(--danger-light); }
+
+    .result-formula {
+      font-size: 0.85rem;
+      color: var(--text-muted);
+      margin-top: 0.5rem;
+    }
+
+    /* Presets */
+    .presets-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .preset-btn {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: all 0.15s;
+      text-align: left;
+      color: var(--text-secondary);
+    }
+    .preset-btn:hover { border-color: var(--border-gold); color: var(--gold); background: rgba(201,168,76,0.05); }
+    .preset-btn .preset-name { font-size: 0.8rem; font-family: 'Cinzel', serif; display: block; color: var(--text-primary); }
+    .preset-btn .preset-formula { font-size: 0.75rem; color: var(--text-muted); }
+
+    /* History */
+    .history-list { list-style: none; }
+    .history-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+      animation: fadeIn 0.2s ease;
+    }
+    .history-item:last-child { border-bottom: none; }
+    .history-formula { color: var(--text-muted); font-size: 0.8rem; }
+    .history-total { font-family: 'Cinzel', serif; font-size: 1.1rem; color: var(--gold); font-weight: 600; }
+    .history-crit .history-total { color: #4aee6a; }
+    .history-fumble .history-total { color: var(--danger-light); }
+
+    .clear-hist-btn {
+      font-size: 0.75rem;
+      padding: 2px 8px;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand">⚔️ DnD Companion</a>
+    <ul class="nav-links">
+      <li><a href="index.html">หน้าหลัก</a></li>
+      <li><a href="character-sheet.html">Character</a></li>
+      <li><a href="dice-roller.html" class="active">Dice</a></li>
+      <li><a href="initiative-tracker.html">Combat</a></li>
+      <li><a href="session-notes.html">Notes</a></li>
+      <li><a href="dm-ai.html">🤖 DM AI</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>🎲 Dice Roller</h1>
+      <p>ทอยลูกเต๋าพร้อม Advantage, Disadvantage และ Modifier</p>
+    </div>
+
+    <div class="dice-layout">
+      <!-- Left column -->
+      <div>
+        <!-- Die type selection -->
+        <div class="card" style="margin-bottom:1.25rem">
+          <div class="card-header">เลือกประเภทลูกเต๋า</div>
+          <div class="dice-buttons" id="diceButtons">
+            <button class="die-btn selected" data-sides="4">
+              <span class="die-shape">◆</span>
+              <span class="die-label">d4</span>
+            </button>
+            <button class="die-btn" data-sides="6">
+              <span class="die-shape">⬡</span>
+              <span class="die-label">d6</span>
+            </button>
+            <button class="die-btn" data-sides="8">
+              <span class="die-shape">◈</span>
+              <span class="die-label">d8</span>
+            </button>
+            <button class="die-btn" data-sides="10">
+              <span class="die-shape">⬟</span>
+              <span class="die-label">d10</span>
+            </button>
+            <button class="die-btn" data-sides="12">
+              <span class="die-shape">⬡</span>
+              <span class="die-label">d12</span>
+            </button>
+            <button class="die-btn" data-sides="20">
+              <span class="die-shape">⬢</span>
+              <span class="die-label">d20</span>
+            </button>
+            <button class="die-btn" data-sides="100">
+              <span class="die-shape">⊙</span>
+              <span class="die-label">d100</span>
+            </button>
+            <button class="die-btn" data-sides="custom">
+              <span class="die-shape" style="font-size:1.4rem">?</span>
+              <span class="die-label">Custom</span>
+            </button>
+          </div>
+
+          <!-- Custom sides (hidden by default) -->
+          <div id="customSidesRow" class="form-group hidden">
+            <label class="form-label">จำนวนหน้า</label>
+            <input type="number" id="customSides" min="2" max="1000" value="10" placeholder="เช่น 10">
+          </div>
+        </div>
+
+        <!-- Roll options -->
+        <div class="card" style="margin-bottom:1.25rem">
+          <div class="card-header">ตัวเลือกการทอย</div>
+          <div class="roll-options">
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">จำนวนลูกเต๋า</label>
+              <input type="number" id="diceCount" min="1" max="30" value="1">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Modifier</label>
+              <input type="number" id="modifier" min="-20" max="50" value="0">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">d20 Mode</label>
+              <div class="adv-buttons">
+                <button class="adv-btn" id="btnNormal" onclick="setAdvMode('normal')">Normal</button>
+                <button class="adv-btn" id="btnAdv" onclick="setAdvMode('adv')">Adv</button>
+                <button class="adv-btn" id="btnDisadv" onclick="setAdvMode('disadv')">Dis</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <button class="roll-btn" id="rollBtn" onclick="roll()">🎲 ทอยลูกเต๋า!</button>
+
+        <!-- Result -->
+        <div class="result-area" id="resultArea">
+          <div class="result-label">รอการทอย...</div>
+        </div>
+
+        <!-- Presets -->
+        <div class="card">
+          <div class="card-header">Quick Presets</div>
+          <div class="presets-grid">
+            <button class="preset-btn" onclick="applyPreset(20,1,0,'normal')">
+              <span class="preset-name">Ability Check</span>
+              <span class="preset-formula">1d20 + modifier</span>
+            </button>
+            <button class="preset-btn" onclick="applyPreset(20,1,0,'adv')">
+              <span class="preset-name">Advantage Roll</span>
+              <span class="preset-formula">2d20 keep highest</span>
+            </button>
+            <button class="preset-btn" onclick="applyPreset(20,1,0,'disadv')">
+              <span class="preset-name">Disadvantage Roll</span>
+              <span class="preset-formula">2d20 keep lowest</span>
+            </button>
+            <button class="preset-btn" onclick="applyPreset(8,1,0,'normal')">
+              <span class="preset-name">Longsword Damage</span>
+              <span class="preset-formula">1d8</span>
+            </button>
+            <button class="preset-btn" onclick="applyPreset(6,8,0,'normal')">
+              <span class="preset-name">Fireball Damage</span>
+              <span class="preset-formula">8d6</span>
+            </button>
+            <button class="preset-btn" onclick="applyPreset(6,4,0,'normal')">
+              <span class="preset-name">Stat Roll</span>
+              <span class="preset-formula">4d6 drop lowest</span>
+            </button>
+            <button class="preset-btn" onclick="applyPreset(10,1,0,'normal')">
+              <span class="preset-name">Sneak Attack (1)</span>
+              <span class="preset-formula">1d6</span>
+            </button>
+            <button class="preset-btn" onclick="applyPreset(20,1,0,'normal');document.getElementById('modifier').value=5">
+              <span class="preset-name">Death Save</span>
+              <span class="preset-formula">1d20 (DC 10)</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Right column: History -->
+      <div class="card" style="position:sticky;top:74px">
+        <div class="flex-between mb-2">
+          <div class="card-header" style="margin-bottom:0;border:none;padding:0">Roll History</div>
+          <button class="btn btn-ghost btn-sm clear-hist-btn" onclick="clearHistory()">ล้าง</button>
+        </div>
+        <div class="scroll-area max-h-500">
+          <ul class="history-list" id="historyList">
+            <li class="empty-state" style="padding:2rem 0">
+              <div class="empty-icon">🎲</div>
+              <p>ยังไม่มีการทอย</p>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script src="js/storage.js"></script>
+  <script src="js/autosave.js"></script>
+  <script>
+    let selectedSides = 4;
+    let advMode = 'normal';
+    let rollHistory = Storage.get('rollHistory', []);
+
+    // Die button selection
+    document.getElementById('diceButtons').addEventListener('click', e => {
+      const btn = e.target.closest('.die-btn');
+      if (!btn) return;
+      document.querySelectorAll('.die-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      const sides = btn.dataset.sides;
+      if (sides === 'custom') {
+        selectedSides = 'custom';
+        document.getElementById('customSidesRow').classList.remove('hidden');
+      } else {
+        selectedSides = parseInt(sides);
+        document.getElementById('customSidesRow').classList.add('hidden');
+      }
+    });
+
+    function setAdvMode(mode) {
+      advMode = mode;
+      document.getElementById('btnNormal').className = 'adv-btn' + (mode === 'normal' ? ' selected-adv' : '');
+      document.getElementById('btnAdv').className = 'adv-btn' + (mode === 'adv' ? ' selected-adv' : '');
+      document.getElementById('btnDisadv').className = 'adv-btn' + (mode === 'disadv' ? ' selected-disadv' : '');
+    }
+    setAdvMode('normal');
+
+    function applyPreset(sides, count, mod, adv) {
+      selectedSides = sides;
+      document.querySelectorAll('.die-btn').forEach(b => {
+        b.classList.remove('selected');
+        if (parseInt(b.dataset.sides) === sides) b.classList.add('selected');
+      });
+      document.getElementById('diceCount').value = count;
+      document.getElementById('modifier').value = mod;
+      setAdvMode(adv);
+      document.getElementById('customSidesRow').classList.add('hidden');
+    }
+
+    function getEffectiveSides() {
+      if (selectedSides === 'custom') {
+        return parseInt(document.getElementById('customSides').value) || 6;
+      }
+      return selectedSides;
+    }
+
+    function roll() {
+      const sides = getEffectiveSides();
+      const count = Math.max(1, Math.min(30, parseInt(document.getElementById('diceCount').value) || 1));
+      const mod = parseInt(document.getElementById('modifier').value) || 0;
+      const btn = document.getElementById('rollBtn');
+
+      btn.classList.add('rolling');
+      btn.disabled = true;
+
+      setTimeout(() => {
+        btn.classList.remove('rolling');
+        btn.disabled = false;
+
+        let results = [];
+        let extraRoll = null;
+
+        // Advantage / Disadvantage (only for d20)
+        if (advMode !== 'normal' && sides === 20 && count === 1) {
+          const r1 = rollDie(20), r2 = rollDie(20);
+          const chosen = advMode === 'adv' ? Math.max(r1, r2) : Math.min(r1, r2);
+          results = [chosen];
+          extraRoll = { r1, r2, mode: advMode };
+        } else {
+          for (let i = 0; i < count; i++) results.push(rollDie(sides));
+        }
+
+        // Drop lowest for 4d6 stat roll
+        let displayResults = [...results];
+        let dropped = [];
+        if (count === 4 && sides === 6) {
+          const minVal = Math.min(...results);
+          const minIdx = results.indexOf(minVal);
+          dropped = [minIdx];
+          results = results.filter((_, i) => i !== minIdx);
+        }
+
+        const sum = results.reduce((a, b) => a + b, 0) + mod;
+        const isCrit = sides === 20 && results[0] === 20;
+        const isFumble = sides === 20 && results[0] === 1;
+
+        renderResult(displayResults, dropped, sum, mod, sides, count, isCrit, isFumble, extraRoll);
+        addHistory({ sides, count, mod, results: displayResults, sum, isCrit, isFumble, advMode, dropped });
+      }, 300);
+    }
+
+    function renderResult(results, dropped, total, mod, sides, count, isCrit, isFumble, extraRoll) {
+      const area = document.getElementById('resultArea');
+      let cls = isCrit ? 'crit' : isFumble ? 'fumble' : '';
+      let label = isCrit ? '✨ CRITICAL HIT!' : isFumble ? '💀 CRITICAL FAIL' : 'ผลการทอย';
+      if (extraRoll) {
+        label = extraRoll.mode === 'adv' ? '⬆ Advantage' : '⬇ Disadvantage';
+      }
+
+      const diceHtml = results.map((r, i) => {
+        const isMax = r === sides;
+        const isMin = r === 1;
+        const isDropped = dropped.includes(i);
+        const style = isDropped ? 'opacity:0.3;text-decoration:line-through' : '';
+        return `<div class="die-result ${isMax ? 'max' : ''} ${isMin && !isDropped ? 'min' : ''}" style="${style}">${r}</div>`;
+      }).join('');
+
+      let formula = `${count}d${sides}`;
+      if (mod !== 0) formula += ` ${mod >= 0 ? '+' : ''}${mod}`;
+      if (extraRoll) formula = `2d20 (${extraRoll.r1}, ${extraRoll.r2}) → ${extraRoll.mode === 'adv' ? 'highest' : 'lowest'}`;
+      if (dropped.length) formula += ' (drop lowest)';
+
+      area.innerHTML = `
+        <div class="result-label">${label}</div>
+        <div class="result-total ${cls}">${total}</div>
+        <div class="result-dice">${diceHtml}</div>
+        <div class="result-formula">${formula}${mod !== 0 ? ` = ${results.filter((_, i) => !dropped.includes(i)).reduce((a, b) => a + b, 0)} ${mod >= 0 ? '+' : ''}${mod}` : ''}</div>
+      `;
+    }
+
+    function addHistory(entry) {
+      rollHistory.unshift({ ...entry, time: new Date().toLocaleTimeString('th-TH') });
+      if (rollHistory.length > 40) rollHistory.pop();
+      Storage.set('rollHistory', rollHistory);
+      renderHistory();
+    }
+
+    function renderHistory() {
+      const list = document.getElementById('historyList');
+      if (rollHistory.length === 0) {
+        list.innerHTML = '<li class="empty-state" style="padding:2rem 0"><div class="empty-icon">🎲</div><p>ยังไม่มีการทอย</p></li>';
+        return;
+      }
+      list.innerHTML = rollHistory.map(h => {
+        const cls = h.isCrit ? 'history-crit' : h.isFumble ? 'history-fumble' : '';
+        const advLabel = h.advMode === 'adv' ? ' ▲' : h.advMode === 'disadv' ? ' ▼' : '';
+        return `
+          <li class="history-item ${cls}">
+            <div>
+              <div>${h.count}d${h.sides}${h.mod !== 0 ? (h.mod > 0 ? '+' : '') + h.mod : ''}${advLabel}</div>
+              <div class="history-formula">${h.time} · [${h.results.join(', ')}]</div>
+            </div>
+            <div class="history-total">${h.isCrit ? '⭐' : h.isFumble ? '💀' : ''}${h.sum}</div>
+          </li>`;
+      }).join('');
+    }
+
+    function clearHistory() {
+      rollHistory = [];
+      Storage.set('rollHistory', []);
+      renderHistory();
+      toast('ล้างประวัติแล้ว', 'info');
+    }
+
+    // Keyboard shortcut: Space = roll
+    document.addEventListener('keydown', e => {
+      if (e.code === 'Space' && e.target === document.body) {
+        e.preventDefault();
+        roll();
+      }
+    });
+
+    renderHistory();
+  </script>
+</body>
+</html>

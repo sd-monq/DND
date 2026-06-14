@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Initiative Tracker — DnD Companion</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .combat-layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    /* Combatant cards */
+    .combatant-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .combatant-card {
+      background: var(--bg-card);
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      padding: 0.9rem 1rem;
+      transition: all 0.2s;
+      position: relative;
+    }
+    .combatant-card.active-turn {
+      border-color: var(--gold);
+      box-shadow: 0 0 20px var(--glow-gold), 0 0 40px rgba(201,168,76,0.08);
+      background: rgba(201,168,76,0.05);
+    }
+    .combatant-card.active-turn::before {
+      content: '►';
+      position: absolute;
+      left: -20px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--gold);
+      font-size: 1rem;
+    }
+    .combatant-card.enemy { border-left: 3px solid var(--danger-light); }
+    .combatant-card.player { border-left: 3px solid var(--success-light); }
+    .combatant-card.npc { border-left: 3px solid #6a9fda; }
+    .combatant-card.dead { opacity: 0.45; filter: grayscale(0.6); }
+
+    .combatant-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .initiative-badge {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-gold);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-family: 'Cinzel', serif;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--gold);
+      min-width: 40px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .combatant-name {
+      font-family: 'Cinzel', serif;
+      font-size: 1rem;
+      font-weight: 600;
+      color: var(--text-primary);
+      flex: 1;
+    }
+
+    .combatant-type-badge {
+      font-size: 0.68rem;
+      padding: 2px 6px;
+    }
+
+    /* HP bar */
+    .hp-section { margin-bottom: 6px; }
+
+    .hp-bar-wrap {
+      height: 8px;
+      background: var(--bg-secondary);
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+
+    .hp-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.3s ease;
+    }
+
+    .hp-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .hp-display {
+      font-family: 'Cinzel', serif;
+      font-size: 0.85rem;
+      min-width: 60px;
+    }
+
+    .hp-input-small {
+      width: 52px;
+      padding: 3px 6px;
+      text-align: center;
+      font-size: 0.85rem;
+    }
+
+    .combatant-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 6px;
+    }
+
+    .conditions-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      flex: 1;
+    }
+
+    .condition-tag {
+      background: rgba(122, 21, 21, 0.25);
+      border: 1px solid var(--danger);
+      color: #e08080;
+      border-radius: 10px;
+      padding: 1px 7px;
+      font-size: 0.7rem;
+      display: flex;
+      align-items: center;
+      gap: 3px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .condition-tag:hover { background: rgba(122,21,21,0.5); }
+
+    .add-condition-btn {
+      background: transparent;
+      border: 1px dashed var(--border);
+      border-radius: 10px;
+      padding: 1px 7px;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+    .add-condition-btn:hover { border-color: var(--border-gold); color: var(--gold); }
+
+    /* Round counter */
+    .round-bar {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-gold);
+      border-radius: 8px;
+      padding: 1rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 1.5rem;
+    }
+
+    .round-display {
+      text-align: center;
+    }
+
+    .round-number {
+      font-family: 'Cinzel', serif;
+      font-size: 2rem;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .round-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.7rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+    }
+
+    .turn-info {
+      text-align: center;
+    }
+
+    .turn-name {
+      font-family: 'Cinzel', serif;
+      font-size: 1.1rem;
+      color: var(--text-primary);
+    }
+
+    .turn-sub {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    /* Add combatant form */
+    .add-form { }
+
+    .roll-init-btn {
+      padding: 7px;
+      background: rgba(201,168,76,0.1);
+      border: 1px solid var(--border-gold);
+      border-radius: 4px;
+      color: var(--gold);
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+    .roll-init-btn:hover { background: rgba(201,168,76,0.2); }
+
+    .type-selector {
+      display: flex;
+      gap: 4px;
+    }
+
+    .type-btn {
+      flex: 1;
+      padding: 5px;
+      border: 1px solid var(--border);
+      background: transparent;
+      border-radius: 4px;
+      font-size: 0.72rem;
+      font-family: 'Cinzel', serif;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--text-muted);
+    }
+    .type-btn:hover { border-color: var(--border-gold); color: var(--gold); }
+    .type-btn.player.selected { border-color: var(--success-light); color: var(--success-light); background: rgba(74,154,106,0.15); }
+    .type-btn.enemy.selected { border-color: var(--danger-light); color: var(--danger-light); background: rgba(192,57,43,0.15); }
+    .type-btn.npc.selected { border-color: #6a9fda; color: #6a9fda; background: rgba(106,159,218,0.15); }
+
+    /* Conditions dropdown */
+    .conditions-dropdown {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-gold);
+      border-radius: 6px;
+      padding: 0.75rem;
+      margin-top: 4px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      animation: slideUp 0.15s ease;
+    }
+
+    .cond-option {
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.1s;
+      color: var(--text-secondary);
+      background: transparent;
+    }
+    .cond-option:hover { border-color: var(--danger); color: #e08080; background: rgba(122,21,21,0.15); }
+
+    /* Empty state */
+    .empty-combat {
+      text-align: center;
+      padding: 4rem 2rem;
+      color: var(--text-muted);
+    }
+
+    /* Concentration indicator */
+    .conc-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #6a9fda;
+      display: inline-block;
+      animation: pulse 1.5s ease infinite;
+    }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand">⚔️ DnD Companion</a>
+    <ul class="nav-links">
+      <li><a href="index.html">หน้าหลัก</a></li>
+      <li><a href="character-sheet.html">Character</a></li>
+      <li><a href="dice-roller.html">Dice</a></li>
+      <li><a href="initiative-tracker.html" class="active">Combat</a></li>
+      <li><a href="session-notes.html">Notes</a></li>
+      <li><a href="dm-ai.html">🤖 DM AI</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>⚔️ Initiative Tracker</h1>
+      <p>จัดการลำดับการต่อสู้และติดตาม HP ของผู้เล่นและมอนสเตอร์</p>
+    </div>
+
+    <div class="combat-layout">
+      <!-- Add form + controls -->
+      <div>
+        <div class="card" style="margin-bottom:1rem">
+          <div class="card-header">เพิ่มผู้ต่อสู้</div>
+
+          <div class="form-group">
+            <label class="form-label">ชื่อ</label>
+            <input type="text" id="newName" placeholder="ชื่อตัวละคร / มอนสเตอร์" onkeydown="if(event.key==='Enter')addCombatant()">
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">ประเภท</label>
+            <div class="type-selector">
+              <button class="type-btn player selected" id="typePlayer" onclick="selectType('player')">PC</button>
+              <button class="type-btn enemy" id="typeEnemy" onclick="selectType('enemy')">Enemy</button>
+              <button class="type-btn npc" id="typeNpc" onclick="selectType('npc')">NPC</button>
+            </div>
+          </div>
+
+          <div class="form-row form-row-2">
+            <div class="form-group">
+              <label class="form-label">Initiative</label>
+              <div class="flex gap-1">
+                <input type="number" id="newInit" placeholder="Roll" style="flex:1">
+                <button class="roll-init-btn" onclick="rollInit()">🎲 Roll</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">AC</label>
+              <input type="number" id="newAC" placeholder="10" min="0" max="30">
+            </div>
+          </div>
+
+          <div class="form-row form-row-2">
+            <div class="form-group">
+              <label class="form-label">HP สูงสุด</label>
+              <input type="number" id="newHP" placeholder="HP" min="1">
+            </div>
+            <div class="form-group">
+              <label class="form-label">DEX Modifier</label>
+              <input type="number" id="newDex" placeholder="+0" min="-5" max="10" value="0">
+            </div>
+          </div>
+
+          <button class="btn btn-gold w-full" onclick="addCombatant()">+ เพิ่มผู้ต่อสู้</button>
+        </div>
+
+        <!-- Combat controls -->
+        <div class="card" style="margin-bottom:1rem">
+          <div class="card-header">ควบคุมการต่อสู้</div>
+          <div class="flex-col gap-1">
+            <button class="btn btn-primary w-full" onclick="nextTurn()" id="nextTurnBtn" disabled>▶ Next Turn</button>
+            <button class="btn btn-ghost w-full" onclick="prevTurn()" id="prevTurnBtn" disabled>◀ Previous Turn</button>
+            <hr class="divider">
+            <button class="btn btn-ghost w-full" onclick="sortByInitiative()">⇅ เรียงตาม Initiative</button>
+            <button class="btn btn-ghost w-full" onclick="rollAllInitiatives()">🎲 Roll ทุกคนพร้อมกัน</button>
+            <hr class="divider">
+            <button class="btn btn-danger w-full" onclick="confirmReset()">↺ Reset Combat</button>
+          </div>
+        </div>
+
+        <!-- Legend -->
+        <div class="card">
+          <div class="card-header">สัญลักษณ์</div>
+          <div class="flex-col gap-1" style="font-size:0.85rem">
+            <div class="flex gap-1 align-center"><span class="badge badge-green">PC</span><span class="text-muted">Player Character</span></div>
+            <div class="flex gap-1 align-center"><span class="badge badge-red">Enemy</span><span class="text-muted">มอนสเตอร์ / ศัตรู</span></div>
+            <div class="flex gap-1 align-center"><span class="badge badge-blue">NPC</span><span class="text-muted">Non-Player Character</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Combat area -->
+      <div>
+        <div class="round-bar">
+          <div class="round-display">
+            <div class="round-number" id="roundNum">0</div>
+            <div class="round-label">Round</div>
+          </div>
+          <div class="turn-info" id="turnInfo">
+            <div class="turn-name">กดเริ่มต้นการต่อสู้</div>
+            <div class="turn-sub">เพิ่มผู้เล่นและมอนสเตอร์ก่อน</div>
+          </div>
+          <div style="display:flex;flex-direction:column;gap:6px;align-items:flex-end">
+            <div style="font-size:0.8rem;color:var(--text-muted)">Turn</div>
+            <div style="font-family:'Cinzel',serif;font-size:1.4rem;color:var(--gold)" id="turnCounter">0</div>
+          </div>
+        </div>
+
+        <div id="combatantList">
+          <div class="empty-combat">
+            <div style="font-size:3rem;margin-bottom:1rem">⚔️</div>
+            <p style="font-size:1.1rem;margin-bottom:0.5rem">ยังไม่มีผู้ต่อสู้</p>
+            <p style="font-size:0.9rem">เพิ่มตัวละครจากแบบฟอร์มด้านซ้าย</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Condition menu (hidden) -->
+  <div id="condMenu" class="conditions-dropdown hidden" style="position:fixed;z-index:300;min-width:200px"></div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/autosave.js"></script>
+  <script>
+    const CONDITIONS = ['Blinded','Charmed','Deafened','Exhaustion','Frightened',
+      'Grappled','Incapacitated','Invisible','Paralyzed','Petrified',
+      'Poisoned','Prone','Restrained','Stunned','Unconscious','Concentration'];
+
+    let combatants = Storage.get('combatants', []);
+    let currentTurn = Storage.get('currentTurn', -1);
+    let round = Storage.get('round', 0);
+    let turnCount = Storage.get('turnCount', 0);
+    let selectedType = 'player';
+    let condTargetId = null;
+
+    function selectType(type) {
+      selectedType = type;
+      document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('selected'));
+      document.getElementById(`type${type.charAt(0).toUpperCase() + type.slice(1)}`).classList.add('selected');
+    }
+
+    function rollInit() {
+      const dex = parseInt(document.getElementById('newDex').value) || 0;
+      document.getElementById('newInit').value = rollDie(20) + dex;
+    }
+
+    function rollAllInitiatives() {
+      combatants.forEach(c => {
+        c.initiative = rollDie(20);
+      });
+      save();
+      render();
+      toast('Roll initiative ทุกคนแล้ว', 'success');
+    }
+
+    function addCombatant() {
+      const name = document.getElementById('newName').value.trim();
+      if (!name) { toast('กรุณาใส่ชื่อก่อน', 'error'); return; }
+      const init = parseInt(document.getElementById('newInit').value) || rollDie(20);
+      const hp = parseInt(document.getElementById('newHP').value) || 10;
+      const ac = parseInt(document.getElementById('newAC').value) || 10;
+
+      combatants.push({
+        id: Date.now(),
+        name,
+        type: selectedType,
+        initiative: init,
+        maxHp: hp,
+        currentHp: hp,
+        ac,
+        conditions: [],
+        dead: false
+      });
+
+      save();
+      render();
+      document.getElementById('newName').value = '';
+      document.getElementById('newInit').value = '';
+      document.getElementById('newHP').value = '';
+      document.getElementById('newAC').value = '';
+      toast(`เพิ่ม ${name} แล้ว`, 'success');
+      updateControls();
+    }
+
+    function removeCombatant(id) {
+      const c = combatants.find(x => x.id === id);
+      if (!confirm(`ลบ "${c?.name}" ออกจากการต่อสู้?`)) return;
+      const idx = combatants.findIndex(x => x.id === id);
+      combatants.splice(idx, 1);
+      if (currentTurn >= combatants.length) currentTurn = combatants.length - 1;
+      save();
+      render();
+    }
+
+    function changeHP(id, delta) {
+      const c = combatants.find(x => x.id === id);
+      if (!c) return;
+      c.currentHp = Math.max(0, Math.min(c.maxHp, c.currentHp + delta));
+      c.dead = c.currentHp === 0;
+      save();
+      render();
+    }
+
+    function setHP(id, val) {
+      const c = combatants.find(x => x.id === id);
+      if (!c) return;
+      const v = parseInt(val);
+      if (isNaN(v)) return;
+      c.currentHp = Math.max(0, Math.min(c.maxHp, v));
+      c.dead = c.currentHp === 0;
+      save();
+      render();
+    }
+
+    function toggleDead(id) {
+      const c = combatants.find(x => x.id === id);
+      if (!c) return;
+      c.dead = !c.dead;
+      if (c.dead) c.currentHp = 0; else c.currentHp = Math.max(1, c.currentHp);
+      save();
+      render();
+    }
+
+    function sortByInitiative() {
+      combatants.sort((a, b) => b.initiative - a.initiative);
+      currentTurn = -1;
+      save();
+      render();
+      toast('เรียงตาม Initiative แล้ว', 'success');
+    }
+
+    function nextTurn() {
+      if (combatants.length === 0) return;
+      const aliveCombatants = combatants.filter(c => !c.dead);
+      if (aliveCombatants.length === 0) return;
+
+      if (currentTurn === -1) {
+        round = 1;
+        currentTurn = 0;
+        while (combatants[currentTurn]?.dead) currentTurn++;
+      } else {
+        turnCount++;
+        let next = currentTurn + 1;
+        if (next >= combatants.length) { next = 0; round++; }
+        while (combatants[next]?.dead) {
+          next++;
+          if (next >= combatants.length) { next = 0; round++; }
+          if (next === currentTurn) break;
+        }
+        currentTurn = next;
+      }
+
+      save();
+      render();
+      updateTurnInfo();
+    }
+
+    function prevTurn() {
+      if (currentTurn <= 0) return;
+      let prev = currentTurn - 1;
+      while (prev >= 0 && combatants[prev]?.dead) prev--;
+      if (prev < 0) return;
+      currentTurn = prev;
+      save();
+      render();
+      updateTurnInfo();
+    }
+
+    function openCondMenu(id, el) {
+      condTargetId = id;
+      const menu = document.getElementById('condMenu');
+      const rect = el.getBoundingClientRect();
+      menu.style.top = (rect.bottom + 4) + 'px';
+      menu.style.left = rect.left + 'px';
+
+      const c = combatants.find(x => x.id === id);
+      menu.innerHTML = CONDITIONS.map(cond => {
+        const has = c?.conditions?.includes(cond);
+        return `<button class="cond-option" onclick="toggleCondition(${id},'${cond}')" style="${has ? 'border-color:var(--danger-light);color:#e08080;background:rgba(122,21,21,0.2)' : ''}">
+          ${has ? '✓ ' : ''}${cond}
+        </button>`;
+      }).join('');
+
+      menu.classList.remove('hidden');
+    }
+
+    function toggleCondition(id, cond) {
+      const c = combatants.find(x => x.id === id);
+      if (!c) return;
+      if (!c.conditions) c.conditions = [];
+      const idx = c.conditions.indexOf(cond);
+      if (idx >= 0) c.conditions.splice(idx, 1);
+      else c.conditions.push(cond);
+      save();
+      render();
+      openCondMenu(id, document.querySelector(`[data-cond-btn="${id}"]`));
+    }
+
+    document.addEventListener('click', e => {
+      if (!e.target.closest('#condMenu') && !e.target.closest('[data-cond-btn]')) {
+        document.getElementById('condMenu').classList.add('hidden');
+      }
+    });
+
+    function hpColor(pct) {
+      if (pct > 0.6) return 'var(--success-light)';
+      if (pct > 0.3) return 'var(--warning-light)';
+      return 'var(--danger-light)';
+    }
+
+    function typeBadge(type) {
+      if (type === 'player') return '<span class="badge badge-green combatant-type-badge">PC</span>';
+      if (type === 'enemy') return '<span class="badge badge-red combatant-type-badge">Enemy</span>';
+      return '<span class="badge badge-blue combatant-type-badge">NPC</span>';
+    }
+
+    function render() {
+      const list = document.getElementById('combatantList');
+      if (combatants.length === 0) {
+        list.innerHTML = `<div class="empty-combat"><div style="font-size:3rem;margin-bottom:1rem">⚔️</div><p style="font-size:1.1rem">ยังไม่มีผู้ต่อสู้</p></div>`;
+        return;
+      }
+
+      list.innerHTML = `<div class="combatant-list">${combatants.map((c, i) => {
+        const isActive = i === currentTurn;
+        const hpPct = c.maxHp > 0 ? c.currentHp / c.maxHp : 0;
+        const condHtml = (c.conditions || []).map(cond =>
+          `<span class="condition-tag" onclick="toggleCondition(${c.id},'${cond}')" title="คลิกเพื่อลบ">${cond} ×</span>`
+        ).join('');
+
+        return `
+          <div class="combatant-card ${c.type} ${isActive ? 'active-turn' : ''} ${c.dead ? 'dead' : ''}">
+            <div class="combatant-header">
+              <div class="initiative-badge">${c.initiative}</div>
+              <div class="combatant-name">${c.name}</div>
+              ${typeBadge(c.type)}
+              <span style="color:var(--text-muted);font-size:0.8rem">AC ${c.ac}</span>
+              <button class="btn btn-ghost btn-sm btn-icon" onclick="toggleDead(${c.id})" title="${c.dead ? 'Revive' : 'Mark Dead'}">
+                ${c.dead ? '💀' : '☠'}
+              </button>
+              <button class="btn btn-danger btn-sm btn-icon" onclick="removeCombatant(${c.id})" title="ลบ">×</button>
+            </div>
+
+            <div class="hp-section">
+              <div class="flex-between" style="font-size:0.82rem;margin-bottom:2px">
+                <span class="text-muted">HP</span>
+                <span class="hp-display" style="color:${hpColor(hpPct)}">${c.currentHp} / ${c.maxHp}</span>
+              </div>
+              <div class="hp-bar-wrap">
+                <div class="hp-bar-fill" style="width:${Math.max(0, hpPct * 100)}%;background:${hpColor(hpPct)}"></div>
+              </div>
+              <div class="hp-controls">
+                <button class="btn btn-danger btn-sm" onclick="changeHP(${c.id}, -1)">−1</button>
+                <button class="btn btn-danger btn-sm" onclick="changeHP(${c.id}, -5)">−5</button>
+                <input type="number" class="hp-input-small" value="${c.currentHp}" onchange="setHP(${c.id}, this.value)" onblur="setHP(${c.id}, this.value)">
+                <button class="btn btn-success btn-sm" onclick="changeHP(${c.id}, +5)">+5</button>
+                <button class="btn btn-success btn-sm" onclick="changeHP(${c.id}, +1)">+1</button>
+              </div>
+            </div>
+
+            <div class="combatant-footer">
+              <div class="conditions-wrap">
+                ${condHtml}
+                <button class="add-condition-btn" data-cond-btn="${c.id}" onclick="openCondMenu(${c.id}, this)">+ Condition</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('')}</div>`;
+
+      updateTurnInfo();
+      updateControls();
+      document.getElementById('roundNum').textContent = round;
+      document.getElementById('turnCounter').textContent = turnCount;
+    }
+
+    function updateTurnInfo() {
+      const info = document.getElementById('turnInfo');
+      if (currentTurn < 0 || combatants.length === 0) {
+        info.innerHTML = '<div class="turn-name">กดเริ่มต้นการต่อสู้</div><div class="turn-sub">กด Next Turn เพื่อเริ่ม</div>';
+        return;
+      }
+      const c = combatants[currentTurn];
+      const next = combatants.find((x, i) => i > currentTurn && !x.dead) || combatants.find((x, i) => i !== currentTurn && !x.dead);
+      info.innerHTML = `
+        <div class="turn-name">Turn ของ ${c?.name || '?'}</div>
+        <div class="turn-sub">ถัดไป: ${next?.name || '—'}</div>`;
+    }
+
+    function updateControls() {
+      const has = combatants.length > 0;
+      document.getElementById('nextTurnBtn').disabled = !has;
+      document.getElementById('prevTurnBtn').disabled = currentTurn <= 0;
+    }
+
+    function confirmReset() {
+      if (!confirm('Reset การต่อสู้ทั้งหมด? (ผู้ต่อสู้จะยังอยู่ แต่ HP และ Turn จะ reset)')) return;
+      combatants.forEach(c => { c.currentHp = c.maxHp; c.dead = false; c.conditions = []; });
+      currentTurn = -1;
+      round = 0;
+      turnCount = 0;
+      save();
+      render();
+      toast('Reset combat แล้ว', 'info');
+    }
+
+    function save() {
+      Storage.set('combatants', combatants);
+      Storage.set('currentTurn', currentTurn);
+      Storage.set('round', round);
+      Storage.set('turnCount', turnCount);
+    }
+
+    render();
+  </script>
+</body>
+</html>

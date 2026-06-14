@@ -1,0 +1,1494 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Character Sheet — DnD Companion</title>
+  <link rel="stylesheet" href="css/style.css">
+  <style>
+    .sheet-layout {
+      display: grid;
+      grid-template-columns: 230px 1fr;
+      gap: 1.5rem;
+      align-items: start;
+    }
+
+    .sidebar { position: sticky; top: 74px; }
+
+    /* Ability score boxes */
+    .ability-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 8px;
+    }
+
+    .ability-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 4px;
+      text-align: center;
+    }
+
+    .ability-name {
+      font-family: 'Cinzel', serif;
+      font-size: 0.6rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .ability-score-input {
+      width: 100%;
+      background: var(--bg-input);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      color: var(--text-primary);
+      text-align: center;
+      font-family: 'Cinzel', serif;
+      font-size: 1.5rem;
+      font-weight: 700;
+      padding: 4px 2px;
+      outline: none;
+    }
+    .ability-score-input:focus { border-color: var(--gold); }
+
+    .ability-mod {
+      margin-top: 4px;
+      font-family: 'Cinzel', serif;
+      font-size: 0.9rem;
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    /* Combat stats row */
+    .combat-stats {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+    }
+
+    .combat-stat {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px;
+      text-align: center;
+    }
+
+    .combat-stat-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      margin-bottom: 4px;
+    }
+
+    .combat-stat-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-primary);
+      text-align: center;
+      font-family: 'Cinzel', serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+      padding: 2px;
+      outline: none;
+    }
+    .combat-stat-input:focus { border-bottom-color: var(--gold); }
+
+    /* HP block */
+    .hp-block {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+    }
+
+    .hp-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .hp-field label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .hp-field input {
+      text-align: center;
+      font-family: 'Cinzel', serif;
+      font-size: 1.3rem;
+      font-weight: 700;
+    }
+
+    .hp-bar-container {
+      height: 10px;
+      background: var(--bg-primary);
+      border-radius: 5px;
+      overflow: hidden;
+    }
+
+    .hp-bar {
+      height: 100%;
+      border-radius: 5px;
+      transition: width 0.4s ease, background 0.3s;
+    }
+
+    /* Saves & Skills */
+    .saves-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 6px;
+      border-radius: 4px;
+      transition: background 0.1s;
+      cursor: pointer;
+    }
+    .check-row:hover { background: rgba(255,255,255,0.03); }
+
+    .check-row input[type="checkbox"] { flex-shrink: 0; }
+
+    .check-label {
+      font-size: 0.88rem;
+      flex: 1;
+      cursor: pointer;
+    }
+
+    .check-mod {
+      font-family: 'Cinzel', serif;
+      font-size: 0.8rem;
+      color: var(--gold);
+      min-width: 30px;
+      text-align: right;
+    }
+
+    .check-expertise {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid var(--border-gold);
+      flex-shrink: 0;
+      cursor: pointer;
+    }
+    .check-expertise.active { background: var(--gold); }
+
+    /* Death saves */
+    .death-saves {
+      display: flex;
+      gap: 6px;
+    }
+
+    .death-pip {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      cursor: pointer;
+      transition: all 0.15s;
+      flex-shrink: 0;
+    }
+    .death-pip.success-pip.filled { background: var(--success-light); border-color: var(--success-light); }
+    .death-pip.fail-pip.filled { background: var(--danger-light); border-color: var(--danger-light); }
+
+    /* Attack rows */
+    .attack-table input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      padding: 4px;
+      font-size: 0.9rem;
+      outline: none;
+      width: 100%;
+    }
+    .attack-table input:focus { border-bottom-color: var(--gold); }
+
+    /* Equipment */
+    .equipment-area {
+      display: grid;
+      grid-template-columns: 1fr 280px;
+      gap: 1rem;
+    }
+
+    .money-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+    }
+
+    .money-item {
+      text-align: center;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px;
+    }
+
+    .money-label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.65rem;
+      color: var(--gold);
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .money-input {
+      width: 100%;
+      background: transparent;
+      border: none;
+      text-align: center;
+      font-family: 'Cinzel', serif;
+      font-size: 1rem;
+      color: var(--text-primary);
+      outline: none;
+    }
+
+    /* Personality / Traits */
+    .traits-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1rem;
+    }
+
+    .trait-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.75rem;
+    }
+
+    .trait-box label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--gold);
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .trait-box textarea {
+      background: transparent;
+      border: none;
+      color: var(--text-primary);
+      font-size: 0.9rem;
+      resize: none;
+      width: 100%;
+      min-height: 70px;
+      outline: none;
+      padding: 0;
+      line-height: 1.4;
+    }
+
+    /* Spells */
+    .spell-slots-grid {
+      display: grid;
+      grid-template-columns: repeat(9, 1fr);
+      gap: 6px;
+      margin-bottom: 1rem;
+    }
+
+    .spell-slot-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 4px;
+      text-align: center;
+    }
+
+    .spell-slot-level {
+      font-family: 'Cinzel', serif;
+      font-size: 0.6rem;
+      color: var(--gold);
+      margin-bottom: 4px;
+    }
+
+    .spell-slot-pips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 2px;
+      justify-content: center;
+    }
+
+    .slot-pip {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      border: 1px solid var(--border-gold);
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    .slot-pip.used { background: var(--gold-dim); }
+    .slot-pip.available { background: var(--gold); box-shadow: 0 0 4px var(--glow-gold); }
+
+    .spell-list-item {
+      display: grid;
+      grid-template-columns: 20px 1fr 80px 60px 40px;
+      gap: 6px;
+      align-items: center;
+      padding: 4px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.9rem;
+    }
+    .spell-list-item:last-child { border-bottom: none; }
+    .spell-list-item input { font-size: 0.88rem; }
+
+    /* Character header */
+    .char-header-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 1rem;
+    }
+
+    .char-field label {
+      font-family: 'Cinzel', serif;
+      font-size: 0.6rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      display: block;
+      margin-bottom: 3px;
+    }
+
+    .char-field input {
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-primary);
+      width: 100%;
+      font-size: 0.95rem;
+      padding: 3px 0;
+      outline: none;
+    }
+    .char-field input:focus { border-bottom-color: var(--gold); }
+
+    /* Inspiration / proficiency */
+    .insp-prof {
+      display: flex;
+      gap: 1rem;
+      align-items: center;
+    }
+
+    .insp-circle {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 2px solid var(--border-gold);
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+    }
+    .insp-circle.on { background: var(--gold); box-shadow: 0 0 12px var(--glow-gold); }
+
+    .prof-bonus-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      text-align: center;
+    }
+
+    .prof-bonus-val {
+      font-family: 'Cinzel', serif;
+      font-size: 1.2rem;
+      color: var(--gold);
+      font-weight: 700;
+    }
+
+    .section-divider {
+      font-family: 'Cinzel', serif;
+      font-size: 0.75rem;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin: 1.25rem 0 0.75rem;
+    }
+    .section-divider::before, .section-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: linear-gradient(to right, transparent, var(--border-gold));
+    }
+    .section-divider::after { background: linear-gradient(to left, transparent, var(--border-gold)); }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <a href="index.html" class="nav-brand">⚔️ DnD Companion</a>
+    <ul class="nav-links">
+      <li><a href="index.html">หน้าหลัก</a></li>
+      <li><a href="character-sheet.html" class="active">Character</a></li>
+      <li><a href="dice-roller.html">Dice</a></li>
+      <li><a href="initiative-tracker.html">Combat</a></li>
+      <li><a href="session-notes.html">Notes</a></li>
+      <li><a href="dm-ai.html">🤖 DM AI</a></li>
+    </ul>
+  </nav>
+
+  <main class="container">
+    <div class="page-header">
+      <h1>🧙 Character Sheet</h1>
+      <p>D&D 5th Edition — บันทึกอัตโนมัติทุกครั้งที่แก้ไข</p>
+    </div>
+
+    <div class="sheet-layout">
+      <!-- Sidebar: character list -->
+      <div>
+        <div class="sidebar">
+          <div class="card" style="padding:0;overflow:hidden;margin-bottom:1rem">
+            <div class="sidebar-header">
+              <span>ตัวละคร</span>
+              <button class="btn btn-gold btn-sm" onclick="newCharacter()">+ New</button>
+            </div>
+            <ul class="sidebar-list" id="charList"></ul>
+          </div>
+
+          <div class="card">
+            <div class="card-header">ข้อมูลเร็ว</div>
+            <div id="quickInfo" style="font-size:0.85rem;color:var(--text-muted)">เลือกตัวละคร</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main sheet -->
+      <div id="sheetArea">
+        <div class="empty-state" style="margin-top:4rem">
+          <div class="empty-icon">🧙</div>
+          <p style="font-size:1.1rem;margin-bottom:0.5rem">ยังไม่มีตัวละคร</p>
+          <p>กด "+ New" เพื่อสร้างตัวละครใหม่</p>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Delete confirm -->
+  <div id="modalDelete" class="modal-overlay hidden" onclick="if(event.target===this)closeModal('modalDelete')">
+    <div class="modal">
+      <div class="modal-header">
+        <span class="modal-title" style="color:var(--danger-light)">⚠ ลบตัวละคร</span>
+        <button class="btn btn-ghost btn-sm btn-icon" onclick="closeModal('modalDelete')">×</button>
+      </div>
+      <p style="margin-bottom:1.5rem;color:var(--text-secondary)">แน่ใจว่าจะลบตัวละครนี้? ข้อมูลจะหายไปถาวร</p>
+      <div class="flex gap-1">
+        <button class="btn btn-danger grow" onclick="confirmDelete()">ลบ</button>
+        <button class="btn btn-ghost grow" onclick="closeModal('modalDelete')">ยกเลิก</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/storage.js"></script>
+  <script src="js/autosave.js"></script>
+  <script src="js/gamedata.js"></script>
+  <script>
+    const ABILITIES = ['STR','DEX','CON','INT','WIS','CHA'];
+    const SAVES = ['STR','DEX','CON','INT','WIS','CHA'];
+
+    const AB_DESC = {
+      STR: { short: 'พลัง/ตี', desc: 'Strength — การต่อสู้เข้าประชิด, แบกของ, ปีนป่าย, กระโดด' },
+      DEX: { short: 'ว่องไว/หลบ', desc: 'Dexterity — AC, Stealth, ยิงธนู, หลบหลีก, Sleight of Hand' },
+      CON: { short: 'HP/ทน', desc: 'Constitution — HP สูงสุด, ความทนทาน, Concentration checks' },
+      INT: { short: 'เวทย์/รู้', desc: 'Intelligence — Arcana, History, Investigation, Wizard spells' },
+      WIS: { short: 'สังเกต/รู้สึก', desc: 'Wisdom — Perception, Insight, Medicine, Cleric/Druid spells' },
+      CHA: { short: 'โน้มน้าว/เสน่ห์', desc: 'Charisma — Persuasion, Deception, Bard/Paladin/Sorcerer/Warlock spells' }
+    };
+
+    // Build CLASS_STATS from GAME_CLASSES data (gamedata.js) + fallback statics
+    const CLASS_STATS = (() => {
+      const result = {};
+      if (typeof GAME_CLASSES !== 'undefined') {
+        GAME_CLASSES.forEach(cls => {
+          const s = cls.statTip.standard;
+          result[cls.name] = { STR:s.STR, DEX:s.DEX, CON:s.CON, INT:s.INT, WIS:s.WIS, CHA:s.CHA, tip: cls.statTip.note };
+        });
+      }
+      // Extras not in GAME_CLASSES
+      result['Artificer'] = result['Artificer'] || { INT:15, CON:14, DEX:13, WIS:12, CHA:10, STR:8, tip:'INT หลักสำหรับ Spellcasting + Infusions' };
+      result['Blood Hunter'] = result['Blood Hunter'] || { STR:15, CON:14, DEX:13, WIS:12, INT:10, CHA:8, tip:'STR หรือ DEX หลัก, CON สำคัญเพราะใช้ HP ในการใช้ abilities' };
+      return result;
+    })();
+
+    const STANDARD_ARRAY = [15, 14, 13, 12, 10, 8];
+    const POINT_BUY_COSTS = {8:0, 9:1, 10:2, 11:3, 12:4, 13:5, 14:7, 15:9};
+    const SKILLS = [
+      {name:'Acrobatics', ab:'DEX'},{name:'Animal Handling', ab:'WIS'},
+      {name:'Arcana', ab:'INT'},{name:'Athletics', ab:'STR'},
+      {name:'Deception', ab:'CHA'},{name:'History', ab:'INT'},
+      {name:'Insight', ab:'WIS'},{name:'Intimidation', ab:'CHA'},
+      {name:'Investigation', ab:'INT'},{name:'Medicine', ab:'WIS'},
+      {name:'Nature', ab:'INT'},{name:'Perception', ab:'WIS'},
+      {name:'Performance', ab:'CHA'},{name:'Persuasion', ab:'CHA'},
+      {name:'Religion', ab:'INT'},{name:'Sleight of Hand', ab:'DEX'},
+      {name:'Stealth', ab:'DEX'},{name:'Survival', ab:'WIS'}
+    ];
+
+    const CLASSES = ['Barbarian','Bard','Cleric','Druid','Fighter','Monk',
+      'Paladin','Ranger','Rogue','Sorcerer','Warlock','Wizard','Artificer','Blood Hunter'];
+
+    const RACES = ['Dragonborn','Dwarf','Elf','Gnome','Half-Elf','Halfling','Half-Orc','Human','Tiefling','Aasimar','Genasi','Goliath','Tabaxi','Tortle'];
+    const ALIGNMENTS = ['Lawful Good','Neutral Good','Chaotic Good','Lawful Neutral','True Neutral','Chaotic Neutral','Lawful Evil','Neutral Evil','Chaotic Evil','Unaligned'];
+
+    function defaultChar() {
+      return {
+        id: Date.now(), name: 'New Character',
+        class: '', subclass: '', level: 1, background: '', race: '', alignment: '', xp: 0,
+        inspiration: false,
+        abilities: { STR: 10, DEX: 10, CON: 10, INT: 10, WIS: 10, CHA: 10 },
+        saveProficiencies: { STR: false, DEX: false, CON: false, INT: false, WIS: false, CHA: false },
+        skills: Object.fromEntries(SKILLS.map(s => [s.name, { prof: false, exp: false }])),
+        ac: 10, initiative: 0, speed: 30,
+        maxHp: 10, currentHp: 10, tempHp: 0,
+        hitDice: '1d8', hitDiceUsed: 0,
+        deathSaves: { successes: 0, failures: 0 },
+        attacks: [
+          { name: '', atk: '', dmg: '', type: '' },
+          { name: '', atk: '', dmg: '', type: '' },
+          { name: '', atk: '', dmg: '', type: '' }
+        ],
+        proficiencies: '',
+        equipment: '',
+        cp: 0, sp: 0, ep: 0, gp: 0, pp: 0,
+        personalityTraits: '', ideals: '', bonds: '', flaws: '',
+        featuresTraits: '',
+        spellcasting: { ability: '', dc: 0, atk: 0 },
+        spellSlots: { 1:{max:0,used:0},2:{max:0,used:0},3:{max:0,used:0},4:{max:0,used:0},
+          5:{max:0,used:0},6:{max:0,used:0},7:{max:0,used:0},8:{max:0,used:0},9:{max:0,used:0} },
+        spells: [],
+        notes: ''
+      };
+    }
+
+    let characters = Storage.get('characters', []);
+    let currentId = Storage.get('currentCharId', null);
+    let deleteTargetId = null;
+
+    function current() { return characters.find(c => c.id === currentId); }
+
+    function save() {
+      Storage.set('characters', characters);
+      updateQuickInfo();
+    }
+
+    function newCharacter() {
+      const c = defaultChar();
+      characters.push(c);
+      currentId = c.id;
+      Storage.set('currentCharId', currentId);
+      save();
+      renderCharList();
+      renderSheet();
+    }
+
+    function selectChar(id) {
+      currentId = id;
+      Storage.set('currentCharId', id);
+      renderCharList();
+      renderSheet();
+    }
+
+    function askDelete(id) {
+      deleteTargetId = id;
+      openModal('modalDelete');
+    }
+
+    function confirmDelete() {
+      characters = characters.filter(c => c.id !== deleteTargetId);
+      if (currentId === deleteTargetId) {
+        currentId = characters[0]?.id || null;
+        Storage.set('currentCharId', currentId);
+      }
+      save();
+      closeModal('modalDelete');
+      renderCharList();
+      renderSheet();
+      toast('ลบตัวละครแล้ว', 'info');
+    }
+
+    function field(path, value) {
+      const c = current(); if (!c) return;
+      const keys = path.split('.');
+      let obj = c;
+      for (let i = 0; i < keys.length - 1; i++) obj = obj[keys[i]];
+      obj[keys[keys.length - 1]] = value;
+      save();
+      if (path.startsWith('abilities') || path === 'level' || path.startsWith('saveProficiencies') || path.startsWith('skills')) {
+        refreshCalcFields();
+      }
+      if (path === 'name') renderCharList();
+      if (path === 'currentHp' || path === 'maxHp') updateHpBar();
+    }
+
+    function getProfBonus(level) { return Math.ceil(level / 4) + 1; }
+
+    function getMod(score) { return Math.floor((score - 10) / 2); }
+
+    function getSkillMod(skillName, c) {
+      const skill = SKILLS.find(s => s.name === skillName);
+      if (!skill) return 0;
+      const baseMod = getMod(c.abilities[skill.ab]);
+      const pb = getProfBonus(c.level);
+      const prof = c.skills[skillName]?.prof;
+      const exp = c.skills[skillName]?.exp;
+      if (exp) return baseMod + pb * 2;
+      if (prof) return baseMod + pb;
+      return baseMod;
+    }
+
+    function getSaveMod(ab, c) {
+      const base = getMod(c.abilities[ab]);
+      const pb = getProfBonus(c.level);
+      return c.saveProficiencies[ab] ? base + pb : base;
+    }
+
+    function refreshCalcFields() {
+      const c = current(); if (!c) return;
+      const pb = getProfBonus(c.level);
+      document.querySelectorAll('.calc-profbonus').forEach(el => el.textContent = '+' + pb);
+      document.querySelectorAll('.calc-passperc').forEach(el => el.textContent = 10 + getSkillMod('Perception', c));
+
+      ABILITIES.forEach(ab => {
+        const mod = getMod(c.abilities[ab]);
+        const el = document.getElementById('mod_' + ab);
+        if (el) el.textContent = modStr(mod);
+      });
+
+      SAVES.forEach(ab => {
+        const el = document.getElementById('save_mod_' + ab);
+        if (el) el.textContent = modStr(getSaveMod(ab, c));
+      });
+
+      SKILLS.forEach(s => {
+        const el = document.getElementById('skill_mod_' + s.name.replace(/ /g,'_'));
+        if (el) el.textContent = modStr(getSkillMod(s.name, c));
+      });
+
+      updateHpBar();
+    }
+
+    function updateHpBar() {
+      const c = current(); if (!c) return;
+      const pct = c.maxHp > 0 ? Math.max(0, c.currentHp / c.maxHp) : 0;
+      const bar = document.getElementById('hpBar');
+      if (bar) {
+        bar.style.width = (pct * 100) + '%';
+        bar.style.background = pct > 0.6 ? 'var(--success-light)' : pct > 0.3 ? 'var(--warning-light)' : 'var(--danger-light)';
+      }
+    }
+
+    function updateQuickInfo() {
+      const c = current();
+      const el = document.getElementById('quickInfo');
+      if (!c || !el) return;
+      el.innerHTML = `
+        <div class="flex-col gap-1">
+          <div><span class="text-muted">HP: </span><span style="color:var(--success-light)">${c.currentHp}/${c.maxHp}</span></div>
+          <div><span class="text-muted">AC: </span>${c.ac}</div>
+          <div><span class="text-muted">Lvl: </span>${c.level} ${c.class}</div>
+          <div><span class="text-muted">Proficiency: </span>+${getProfBonus(c.level)}</div>
+          <div><span class="text-muted">Passive Perc: </span>${10 + getSkillMod('Perception', c)}</div>
+        </div>`;
+    }
+
+    function renderCharList() {
+      const list = document.getElementById('charList');
+      if (characters.length === 0) {
+        list.innerHTML = '<li style="padding:1.5rem;text-align:center;color:var(--text-muted);font-size:0.85rem">ยังไม่มีตัวละคร</li>';
+        return;
+      }
+      list.innerHTML = characters.map(c => `
+        <li class="sidebar-item ${c.id === currentId ? 'active' : ''}" onclick="selectChar(${c.id})">
+          <div class="flex-between">
+            <div>
+              <div style="font-size:0.9rem">${c.name}</div>
+              <div style="font-size:0.75rem;color:var(--text-muted)">Lv.${c.level} ${c.class || 'Unknown'}</div>
+            </div>
+            <button class="btn btn-danger btn-sm btn-icon" onclick="event.stopPropagation();askDelete(${c.id})" title="ลบ">×</button>
+          </div>
+        </li>`).join('');
+    }
+
+    function renderSheet() {
+      const area = document.getElementById('sheetArea');
+      const c = current();
+      if (!c) {
+        area.innerHTML = `<div class="empty-state" style="margin-top:4rem"><div class="empty-icon">🧙</div><p style="font-size:1.1rem">สร้างตัวละครแหม่งก่อน</p></div>`;
+        updateQuickInfo();
+        return;
+      }
+
+      const pb = getProfBonus(c.level);
+
+      area.innerHTML = `
+        <div class="tabs" id="charTabs">
+          <button class="tab-btn active" onclick="switchCharTab(0)">📋 ข้อมูลหลัก</button>
+          <button class="tab-btn" onclick="switchCharTab(1)">⚔️ Combat & HP</button>
+          <button class="tab-btn" onclick="switchCharTab(2)">🎒 Equipment</button>
+          <button class="tab-btn" onclick="switchCharTab(3)">✨ Spells</button>
+          <button class="tab-btn" onclick="switchCharTab(4)">📖 Background</button>
+        </div>
+
+        <!-- TAB 0: Basic Info + Abilities + Saves + Skills -->
+        <div class="tab-panel active" id="ctab0">
+          <!-- Basic Info -->
+          <div class="card mb-2">
+            <div class="card-header">ข้อมูลตัวละคร</div>
+            <div class="char-header-grid">
+              <div class="char-field" style="grid-column:1/3">
+                <label>ชื่อตัวละคร</label>
+                <input type="text" value="${c.name}" oninput="field('name',this.value)" style="font-size:1.3rem;font-family:'Cinzel',serif;color:var(--gold)">
+              </div>
+              <div class="char-field">
+                <label>Player Name</label>
+                <input type="text" value="${c.playerName||''}" oninput="field('playerName',this.value)">
+              </div>
+              <div class="char-field">
+                <label>Class</label>
+                <input type="text" list="classList" value="${c.class}" oninput="field('class',this.value);showClassInfo(this.value)">
+                <datalist id="classList">${CLASSES.map(cl=>`<option value="${cl}">`).join('')}</datalist>
+                ${(()=>{
+                  if (typeof GAME_CLASSES === 'undefined' || !c.class) return '';
+                  const gCls = GAME_CLASSES.find(g=>g.name.toLowerCase()===c.class.toLowerCase());
+                  if (!gCls) return '';
+                  return `<div style="font-size:0.68rem;color:var(--text-muted);margin-top:3px;line-height:1.3">
+                    ${gCls.icon} ${gCls.role} · Hit Die: ${gCls.hitDie} · Primary: ${gCls.primary.join('/')}
+                    ${gCls.spellcaster ? ` · ✨Spellcaster(${gCls.spellAbility})` : ''}
+                  </div>`;
+                })()}
+              </div>
+              <div class="char-field">
+                <label>Subclass</label>
+                <input type="text" value="${c.subclass||''}" oninput="field('subclass',this.value)">
+              </div>
+              <div class="char-field">
+                <label>Level</label>
+                <input type="number" min="1" max="20" value="${c.level}" onchange="field('level',parseInt(this.value)||1)">
+              </div>
+              <div class="char-field">
+                <label>Race</label>
+                <input type="text" list="raceList" value="${c.race}" oninput="field('race',this.value)">
+                <datalist id="raceList">${RACES.map(r=>`<option value="${r}">`).join('')}</datalist>
+              </div>
+              <div class="char-field">
+                <label>Background</label>
+                <input type="text" value="${c.background}" oninput="field('background',this.value)">
+              </div>
+              <div class="char-field">
+                <label>Alignment</label>
+                <input type="text" list="alignList" value="${c.alignment}" oninput="field('alignment',this.value)">
+                <datalist id="alignList">${ALIGNMENTS.map(a=>`<option value="${a}">`).join('')}</datalist>
+              </div>
+              <div class="char-field">
+                <label>Experience</label>
+                <input type="number" min="0" value="${c.xp}" onchange="field('xp',parseInt(this.value)||0)">
+              </div>
+            </div>
+          </div>
+
+          <!-- Proficiency + Inspiration -->
+          <div class="card mb-2">
+            <div class="flex gap-2 align-center">
+              <div>
+                <div class="form-label" style="margin-bottom:4px">Inspiration</div>
+                <div class="insp-circle ${c.inspiration?'on':''}" onclick="field('inspiration',!current().inspiration);this.classList.toggle('on')" title="Toggle Inspiration">
+                  ${c.inspiration ? '★' : '☆'}
+                </div>
+              </div>
+              <div class="prof-bonus-box">
+                <div class="form-label" style="margin-bottom:2px">Proficiency Bonus</div>
+                <div class="prof-bonus-val calc-profbonus">+${pb}</div>
+              </div>
+              <div style="flex:1">
+                <div class="form-label" style="margin-bottom:2px">Passive Wisdom (Perception)</div>
+                <div style="font-family:'Cinzel',serif;font-size:1.2rem;color:var(--text-primary)" class="calc-passperc">${10+getSkillMod('Perception',c)}</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row form-row-2 gap-2">
+            <!-- Ability Scores -->
+            <div class="card">
+              <div class="flex-between mb-2">
+                <div class="card-header" style="margin:0;border:none;padding:0">Ability Scores</div>
+                <button class="btn btn-ghost btn-sm" onclick="openAbilityHelper()" style="font-size:0.72rem">✨ ช่วยเลือก</button>
+              </div>
+              <div class="ability-grid">
+                ${ABILITIES.map(ab => `
+                  <div class="ability-box" title="${AB_DESC[ab]?.desc||''}">
+                    <div class="ability-name">${ab}</div>
+                    <select class="ability-score-input" onchange="field('abilities.${ab}',parseInt(this.value))">
+                      ${[8,9,10,11,12,13,14,15,16,17,18,19,20].map(v =>
+                        `<option value="${v}" ${c.abilities[ab]===v?'selected':''}>${v}</option>`
+                      ).join('')}
+                    </select>
+                    <div class="ability-mod" id="mod_${ab}">${modStr(getMod(c.abilities[ab]))}</div>
+                    <div style="font-size:0.55rem;color:var(--text-muted);margin-top:2px;line-height:1.2">${AB_DESC[ab]?.short||''}</div>
+                  </div>`).join('')}
+              </div>
+              <div style="margin-top:8px;font-size:0.75rem;color:var(--text-muted);text-align:center">
+                💡 Standard Array: 15, 14, 13, 12, 10, 8 · Modifier แสดงใต้คะแนน
+              </div>
+            </div>
+
+            <!-- Saves + Skills combined -->
+            <div class="flex-col gap-2">
+              <!-- Saving Throws -->
+              <div class="card">
+                <div class="card-header">Saving Throws</div>
+                <div class="saves-grid">
+                  ${SAVES.map(ab => `
+                    <div class="check-row">
+                      <input type="checkbox" ${c.saveProficiencies[ab]?'checked':''} onchange="field('saveProficiencies.${ab}',this.checked)">
+                      <span class="check-label">${ab}</span>
+                      <span class="check-mod" id="save_mod_${ab}">${modStr(getSaveMod(ab,c))}</span>
+                    </div>`).join('')}
+                </div>
+              </div>
+
+              <!-- Skills -->
+              <div class="card">
+                <div class="card-header">Skills</div>
+                <div class="scroll-area max-h-400">
+                  ${SKILLS.map(s => `
+                    <div class="check-row" style="align-items:flex-start;padding:5px 6px">
+                      <input type="checkbox" title="Proficient" ${c.skills[s.name]?.prof?'checked':''}
+                        onchange="field('skills.${s.name}.prof',this.checked)" style="margin-top:3px">
+                      <div class="check-expertise ${c.skills[s.name]?.exp?'active':''}" title="Expertise"
+                        onclick="field('skills.${s.name}.exp',!current().skills['${s.name}'].exp);this.classList.toggle('active')" style="margin-top:3px"></div>
+                      <div style="flex:1;min-width:0">
+                        <div class="check-label">${s.name} <span style="font-size:0.72rem;color:var(--text-muted)">(${s.ab})</span></div>
+                        <div style="font-size:0.68rem;color:var(--text-muted);line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${(typeof GAME_SKILL_DESCS !== 'undefined' && GAME_SKILL_DESCS[s.name]) || ''}</div>
+                      </div>
+                      <span class="check-mod" id="skill_mod_${s.name.replace(/ /g,'_')}">${modStr(getSkillMod(s.name,c))}</span>
+                    </div>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Other proficiencies -->
+          <div class="card mt-2">
+            <div class="card-header">Other Proficiencies & Languages</div>
+            <textarea style="width:100%" rows="4" placeholder="Armor, Weapons, Tools, Languages..."
+              onchange="field('proficiencies',this.value)">${c.proficiencies}</textarea>
+          </div>
+        </div>
+
+        <!-- TAB 1: Combat -->
+        <div class="tab-panel" id="ctab1">
+          <!-- Combat stats -->
+          <div class="card mb-2">
+            <div class="card-header">Combat Stats</div>
+            <div class="combat-stats">
+              <div class="combat-stat">
+                <div class="combat-stat-label">Armor Class</div>
+                <input class="combat-stat-input" type="number" value="${c.ac}" onchange="field('ac',parseInt(this.value)||10)">
+              </div>
+              <div class="combat-stat">
+                <div class="combat-stat-label">Initiative</div>
+                <input class="combat-stat-input" type="number" value="${c.initiative}" onchange="field('initiative',parseInt(this.value)||0)">
+              </div>
+              <div class="combat-stat">
+                <div class="combat-stat-label">Speed</div>
+                <input class="combat-stat-input" type="number" value="${c.speed}" onchange="field('speed',parseInt(this.value)||30)">
+              </div>
+              <div class="combat-stat">
+                <div class="combat-stat-label">Hit Dice</div>
+                <input class="combat-stat-input" type="text" value="${c.hitDice}" onchange="field('hitDice',this.value)" style="font-size:1rem">
+              </div>
+              <div class="combat-stat">
+                <div class="combat-stat-label">Used HD</div>
+                <input class="combat-stat-input" type="number" min="0" value="${c.hitDiceUsed}" onchange="field('hitDiceUsed',parseInt(this.value)||0)">
+              </div>
+            </div>
+          </div>
+
+          <!-- HP -->
+          <div class="card mb-2">
+            <div class="card-header">Hit Points</div>
+            <div class="hp-row">
+              <div class="hp-field">
+                <label>Maximum HP</label>
+                <input type="number" min="1" value="${c.maxHp}" onchange="field('maxHp',parseInt(this.value)||1)">
+              </div>
+              <div class="hp-field">
+                <label>Current HP</label>
+                <input type="number" value="${c.currentHp}" onchange="field('currentHp',parseInt(this.value)||0)">
+              </div>
+              <div class="hp-field">
+                <label>Temporary HP</label>
+                <input type="number" min="0" value="${c.tempHp}" onchange="field('tempHp',parseInt(this.value)||0)">
+              </div>
+            </div>
+            <div class="hp-bar-container">
+              <div class="hp-bar" id="hpBar"></div>
+            </div>
+            <div class="flex gap-1 mt-2">
+              <button class="btn btn-danger" onclick="quickHp(-1)">−1 HP</button>
+              <button class="btn btn-danger" onclick="quickHp(-5)">−5 HP</button>
+              <button class="btn btn-success" onclick="quickHp(+5)">+5 HP</button>
+              <button class="btn btn-success" onclick="quickHp(+1)">+1 HP</button>
+              <button class="btn btn-gold" onclick="fullHeal()">Full Rest</button>
+            </div>
+          </div>
+
+          <!-- Death saves -->
+          <div class="card mb-2">
+            <div class="card-header">Death Saving Throws</div>
+            <div class="form-row form-row-2">
+              <div>
+                <div class="form-label mb-1">Successes</div>
+                <div class="death-saves">
+                  ${[0,1,2].map(i=>`<div class="death-pip success-pip ${i<c.deathSaves.successes?'filled':''}"
+                    onclick="toggleDeathSave('successes',${i})"></div>`).join('')}
+                </div>
+              </div>
+              <div>
+                <div class="form-label mb-1">Failures</div>
+                <div class="death-saves">
+                  ${[0,1,2].map(i=>`<div class="death-pip fail-pip ${i<c.deathSaves.failures?'filled':''}"
+                    onclick="toggleDeathSave('failures',${i})"></div>`).join('')}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Attacks -->
+          <div class="card">
+            <div class="card-header">Attacks & Spellcasting</div>
+            <table class="attack-table">
+              <thead>
+                <tr>
+                  <th>Name</th><th>Atk Bonus</th><th>Damage / Type</th><th>Notes</th><th></th>
+                </tr>
+              </thead>
+              <tbody id="attackTableBody">
+                ${c.attacks.map((a,i)=>`
+                  <tr>
+                    <td><input type="text" value="${a.name}" placeholder="Longsword" onchange="field('attacks.${i}.name',this.value)"></td>
+                    <td><input type="text" value="${a.atk}" placeholder="+5" style="width:70px" onchange="field('attacks.${i}.atk',this.value)"></td>
+                    <td><input type="text" value="${a.dmg}" placeholder="1d8+3 Slashing" onchange="field('attacks.${i}.dmg',this.value)"></td>
+                    <td><input type="text" value="${a.type||''}" placeholder="Melee, Ranged..." onchange="field('attacks.${i}.type',this.value)"></td>
+                    <td><button class="btn btn-danger btn-sm btn-icon" onclick="removeAttack(${i})">×</button></td>
+                  </tr>`).join('')}
+              </tbody>
+            </table>
+            <button class="btn btn-ghost btn-sm mt-2" onclick="addAttack()">+ เพิ่ม Attack</button>
+          </div>
+        </div>
+
+        <!-- TAB 2: Equipment -->
+        <div class="tab-panel" id="ctab2">
+          <div class="card mb-2">
+            <div class="card-header">Currency</div>
+            <div class="money-grid">
+              ${['cp','sp','ep','gp','pp'].map(coin=>`
+                <div class="money-item">
+                  <span class="money-label">${coin.toUpperCase()}</span>
+                  <input class="money-input" type="number" min="0" value="${c[coin]||0}" onchange="field('${coin}',parseInt(this.value)||0)">
+                </div>`).join('')}
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header">Equipment & Items</div>
+            <textarea style="width:100%;min-height:300px" placeholder="รายการ Item และ Equipment..."
+              onchange="field('equipment',this.value)">${c.equipment}</textarea>
+          </div>
+        </div>
+
+        <!-- TAB 3: Spells -->
+        <div class="tab-panel" id="ctab3">
+          ${(()=>{
+            if (typeof GAME_SPELL_DATA === 'undefined') return '';
+            const clsId = (c.class||'').toLowerCase().replace(/\s+/g,'-');
+            const spells = GAME_SPELL_DATA[clsId];
+            if (!spells) return '';
+            const cls = typeof GAME_CLASSES !== 'undefined' ? GAME_CLASSES.find(g=>g.id===clsId) : null;
+            const abilityLabel = cls?.spellAbility || '';
+            let html = `<div class="card mb-2" style="border-color:var(--border-gold)">
+              <div class="card-header" style="color:var(--gold)">✨ Spells แนะนำสำหรับ ${c.class} ${abilityLabel ? '('+abilityLabel+')' : ''}</div>`;
+            if (spells.cantrips && spells.cantrips.length > 0) {
+              html += `<div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Cantrips (ใช้ได้ไม่จำกัด)</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">
+                  ${spells.cantrips.map(sp=>`
+                    <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:6px;padding:8px;cursor:pointer"
+                      onclick="addSpellFromSuggestion('${sp.name}','Cantrip','At-Will')" title="คลิกเพื่อเพิ่มใน Spell List">
+                      <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
+                        <span style="font-size:1rem">${sp.icon}</span>
+                        <span style="font-size:0.82rem;font-weight:700;color:var(--text-primary)">${sp.name}</span>
+                        <span style="font-size:0.65rem;color:var(--text-muted);margin-left:auto">${sp.range}</span>
+                      </div>
+                      <div style="font-size:0.72rem;color:var(--text-secondary);font-style:italic">${sp.desc}</div>
+                      <div style="font-size:0.65rem;color:var(--text-muted);margin-top:2px">+ เพิ่มใน Spell List</div>
+                    </div>`).join('')}
+                </div>`;
+            }
+            if (spells.level1 && spells.level1.length > 0) {
+              html += `<div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:1px;margin-bottom:6px">Level 1 Spells</div>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+                  ${spells.level1.map(sp=>`
+                    <div style="background:var(--bg-secondary);border:1px solid var(--border);border-radius:6px;padding:8px;cursor:pointer"
+                      onclick="addSpellFromSuggestion('${sp.name}','1','1 Action')" title="คลิกเพื่อเพิ่มใน Spell List">
+                      <div style="display:flex;align-items:center;gap:6px;margin-bottom:2px">
+                        <span style="font-size:1rem">${sp.icon}</span>
+                        <span style="font-size:0.82rem;font-weight:700;color:var(--text-primary)">${sp.name}</span>
+                        <span style="font-size:0.65rem;color:var(--text-muted);margin-left:auto">${sp.range}</span>
+                      </div>
+                      <div style="font-size:0.72rem;color:var(--text-secondary);font-style:italic">${sp.desc}</div>
+                      <div style="font-size:0.65rem;color:var(--gold);margin-top:2px">${sp.detail.substring(0,60)}${sp.detail.length>60?'…':''}</div>
+                      <div style="font-size:0.65rem;color:var(--text-muted);margin-top:2px">+ เพิ่มใน Spell List</div>
+                    </div>`).join('')}
+                </div>`;
+            }
+            html += '</div>';
+            return html;
+          })()}
+          <div class="card mb-2">
+            <div class="card-header">Spellcasting</div>
+            <div class="form-row form-row-3">
+              <div class="form-group">
+                <label class="form-label">Spellcasting Ability</label>
+                <select onchange="field('spellcasting.ability',this.value)">
+                  <option value="">— None —</option>
+                  ${ABILITIES.map(ab=>`<option value="${ab}" ${c.spellcasting.ability===ab?'selected':''}>${ab}</option>`).join('')}
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Spell Save DC</label>
+                <input type="number" value="${c.spellcasting.dc}" onchange="field('spellcasting.dc',parseInt(this.value)||0)">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Spell Attack Bonus</label>
+                <input type="number" value="${c.spellcasting.atk}" onchange="field('spellcasting.atk',parseInt(this.value)||0)">
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-2">
+            <div class="card-header">Spell Slots</div>
+            <div class="spell-slots-grid">
+              ${Object.entries(c.spellSlots).map(([level, slot]) => `
+                <div class="spell-slot-box">
+                  <div class="spell-slot-level">${ordinal(parseInt(level))}</div>
+                  <div style="margin-bottom:4px">
+                    <input type="number" min="0" max="9" value="${slot.max}" style="width:40px;text-align:center;padding:2px"
+                      onchange="field('spellSlots.${level}.max',parseInt(this.value)||0)">
+                  </div>
+                  <div class="spell-slot-pips" id="pips_${level}">
+                    ${renderPips(level, slot)}
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header flex-between" style="display:flex;justify-content:space-between">
+              <span>Spell List</span>
+              <button class="btn btn-ghost btn-sm" onclick="addSpell()">+ เพิ่ม Spell</button>
+            </div>
+            <div style="overflow-x:auto">
+              <table>
+                <thead>
+                  <tr>
+                    <th style="width:30px">✓</th>
+                    <th>Spell Name</th>
+                    <th style="width:80px">Level</th>
+                    <th style="width:100px">Casting Time</th>
+                    <th style="width:40px">×</th>
+                  </tr>
+                </thead>
+                <tbody id="spellListBody">
+                  ${renderSpellRows(c)}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 4: Background -->
+        <div class="tab-panel" id="ctab4">
+          <div class="card mb-2">
+            <div class="card-header">Personality</div>
+            <div class="traits-grid">
+              <div class="trait-box">
+                <label>Personality Traits</label>
+                <textarea onchange="field('personalityTraits',this.value)" placeholder="ลักษณะนิสัย...">${c.personalityTraits}</textarea>
+              </div>
+              <div class="trait-box">
+                <label>Ideals</label>
+                <textarea onchange="field('ideals',this.value)" placeholder="ค่านิยม...">${c.ideals}</textarea>
+              </div>
+              <div class="trait-box">
+                <label>Bonds</label>
+                <textarea onchange="field('bonds',this.value)" placeholder="สิ่งที่ผูกพัน...">${c.bonds}</textarea>
+              </div>
+              <div class="trait-box">
+                <label>Flaws</label>
+                <textarea onchange="field('flaws',this.value)" placeholder="จุดอ่อน...">${c.flaws}</textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="card mb-2">
+            <div class="card-header">Features & Traits</div>
+            <textarea style="width:100%;min-height:200px" placeholder="Class features, racial traits, feats..."
+              onchange="field('featuresTraits',this.value)">${c.featuresTraits}</textarea>
+          </div>
+
+          <div class="card">
+            <div class="card-header">Notes</div>
+            <textarea style="width:100%;min-height:150px" placeholder="โน้ตเพิ่มเติม..."
+              onchange="field('notes',this.value)">${c.notes}</textarea>
+          </div>
+        </div>
+      `;
+
+      updateHpBar();
+      updateQuickInfo();
+    }
+
+    function renderPips(level, slot) {
+      return Array.from({length: slot.max}, (_, i) => {
+        const used = i < slot.used;
+        return `<div class="slot-pip ${used ? 'used' : 'available'}" onclick="toggleSlot(${level},${i})" title="${used?'Used':'Available'}"></div>`;
+      }).join('') || '<span style="font-size:0.7rem;color:var(--text-muted)">—</span>';
+    }
+
+    function toggleSlot(level, idx) {
+      const c = current(); if (!c) return;
+      const slot = c.spellSlots[level];
+      if (idx < slot.used) slot.used = idx;
+      else slot.used = idx + 1;
+      save();
+      document.getElementById('pips_' + level).innerHTML = renderPips(level, slot);
+    }
+
+    function renderSpellRows(c) {
+      if (!c.spells || c.spells.length === 0) return `<tr><td colspan="5" style="text-align:center;padding:1rem;color:var(--text-muted)">ยังไม่มี Spell</td></tr>`;
+      return c.spells.map((sp, i) => `
+        <tr class="spell-list-item">
+          <td><input type="checkbox" ${sp.prepared?'checked':''} onchange="field('spells.${i}.prepared',this.checked)" title="Prepared"></td>
+          <td><input type="text" value="${sp.name||''}" placeholder="Spell name" onchange="field('spells.${i}.name',this.value)"></td>
+          <td><input type="text" value="${sp.level||''}" placeholder="Cantrip/1..." onchange="field('spells.${i}.level',this.value)"></td>
+          <td><input type="text" value="${sp.castTime||''}" placeholder="1 Action" onchange="field('spells.${i}.castTime',this.value)"></td>
+          <td><button class="btn btn-danger btn-sm btn-icon" onclick="removeSpell(${i})">×</button></td>
+        </tr>`).join('');
+    }
+
+    function showClassInfo(className) {
+      // Re-render sheet after 800ms debounce to show updated class info
+      clearTimeout(showClassInfo._t);
+      showClassInfo._t = setTimeout(() => { if (current()) renderSheet(); }, 800);
+    }
+
+    function addSpellFromSuggestion(name, level, castTime) {
+      const c = current(); if (!c) return;
+      if (!c.spells) c.spells = [];
+      if (c.spells.some(s => s.name === name)) { toast(name + ' มีใน Spell List แล้ว', 'info'); return; }
+      c.spells.push({ name, level, castTime, prepared: true });
+      save();
+      document.getElementById('spellListBody').innerHTML = renderSpellRows(c);
+      toast('เพิ่ม ' + name + ' แล้ว ✓', 'success');
+    }
+
+    function addSpell() {
+      const c = current(); if (!c) return;
+      if (!c.spells) c.spells = [];
+      c.spells.push({ name: '', level: '', castTime: '', prepared: false });
+      save();
+      document.getElementById('spellListBody').innerHTML = renderSpellRows(c);
+    }
+
+    function removeSpell(idx) {
+      const c = current(); if (!c) return;
+      c.spells.splice(idx, 1);
+      save();
+      document.getElementById('spellListBody').innerHTML = renderSpellRows(c);
+    }
+
+    function addAttack() {
+      const c = current(); if (!c) return;
+      c.attacks.push({ name: '', atk: '', dmg: '', type: '' });
+      save();
+      renderSheet();
+      switchCharTab(1);
+    }
+
+    function removeAttack(idx) {
+      const c = current(); if (!c) return;
+      c.attacks.splice(idx, 1);
+      save();
+      renderSheet();
+      switchCharTab(1);
+    }
+
+    function quickHp(delta) {
+      const c = current(); if (!c) return;
+      c.currentHp = Math.max(0, Math.min(c.maxHp, c.currentHp + delta));
+      save();
+      const inp = document.querySelector('#ctab1 input[onchange*="currentHp"]');
+      if (inp) inp.value = c.currentHp;
+      updateHpBar();
+      updateQuickInfo();
+    }
+
+    function fullHeal() {
+      const c = current(); if (!c) return;
+      c.currentHp = c.maxHp;
+      c.tempHp = 0;
+      c.deathSaves = { successes: 0, failures: 0 };
+      c.hitDiceUsed = 0;
+      save();
+      renderSheet();
+      switchCharTab(1);
+      toast('Full rest! HP restored.', 'success');
+    }
+
+    function toggleDeathSave(type, idx) {
+      const c = current(); if (!c) return;
+      const cur = c.deathSaves[type];
+      c.deathSaves[type] = cur > idx ? idx : idx + 1;
+      save();
+      document.querySelectorAll(`.${type === 'successes' ? 'success' : 'fail'}-pip`).forEach((pip, i) => {
+        pip.classList.toggle('filled', i < c.deathSaves[type]);
+      });
+    }
+
+    function ordinal(n) {
+      const s = ['th','st','nd','rd'];
+      const v = n % 100;
+      return n + (s[(v-20)%10] || s[v] || s[0]);
+    }
+
+    function switchCharTab(n) {
+      document.querySelectorAll('#charTabs .tab-btn').forEach((b, i) => b.classList.toggle('active', i === n));
+      document.querySelectorAll('.tab-panel').forEach((p, i) => p.classList.toggle('active', i === n));
+    }
+
+    // ── Ability Helper Modal ───────────────────────────────────────────────────
+    function openAbilityHelper() {
+      const c = current(); if (!c) return;
+      const cls = c.class || '';
+      const rec = CLASS_STATS[cls] || null;
+
+      // Point buy tracker
+      let pbScores = { ...c.abilities };
+
+      function calcPBCost(scores) {
+        return Object.values(scores).reduce((sum, v) => {
+          const cost = POINT_BUY_COSTS[v];
+          return cost !== undefined ? sum + cost : sum + 99;
+        }, 0);
+      }
+
+      function renderHelperContent() {
+        const recHtml = Object.keys(CLASS_STATS).map(cl => `
+          <button class="btn btn-ghost btn-sm" style="text-align:left;padding:5px 10px;width:100%;justify-content:flex-start;font-size:0.78rem"
+            onclick="applyClassRec('${cl}')">
+            <span style="min-width:110px;display:inline-block">${cl}</span>
+            <span style="color:var(--text-muted);font-size:0.7rem">${CLASS_STATS[cl].tip.slice(0,40)}...</span>
+          </button>`).join('');
+
+        return `
+          <div class="tabs" id="helperTabs">
+            <button class="tab-btn active" onclick="switchHelperTab(0)">📋 Preset</button>
+            <button class="tab-btn" onclick="switchHelperTab(1)">⚖️ Point Buy</button>
+            <button class="tab-btn" onclick="switchHelperTab(2)">📖 คำแนะนำ</button>
+          </div>
+
+          <!-- TAB 0: Presets -->
+          <div class="tab-panel active" id="htab0">
+            <div class="card-header" style="margin-bottom:0.75rem">เลือก Class เพื่อใช้ค่าแนะนำ (Standard Array)</div>
+            <div class="scroll-area" style="max-height:280px">
+              ${Object.entries(CLASS_STATS).map(([cl, stats]) => {
+                const order = Object.entries(stats).filter(([k])=>ABILITIES.includes(k)).sort((a,b)=>b[1]-a[1]);
+                return `
+                  <div style="border:1px solid var(--border);border-radius:6px;padding:10px 12px;margin-bottom:6px;cursor:pointer;transition:all 0.15s"
+                    onclick="applyClassRec('${cl}')"
+                    onmouseover="this.style.borderColor='var(--border-gold)'" onmouseout="this.style.borderColor='var(--border)'">
+                    <div class="flex-between">
+                      <span style="font-family:'Cinzel',serif;font-size:0.9rem;color:var(--gold)">${cl}</span>
+                      <span class="btn btn-gold btn-sm" style="pointer-events:none">ใช้ค่านี้</span>
+                    </div>
+                    <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap">
+                      ${order.map(([ab, v]) => `
+                        <span style="font-size:0.75rem;background:var(--bg-secondary);border:1px solid var(--border);
+                          border-radius:4px;padding:2px 6px;color:var(--text-secondary)">
+                          <strong style="color:var(--text-primary)">${ab}</strong> ${v}
+                        </span>`).join('')}
+                    </div>
+                    <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px">${stats.tip}</div>
+                  </div>`;
+              }).join('')}
+            </div>
+            <hr class="divider mt-2">
+            <button class="btn btn-ghost w-full" onclick="applyStandardArray()">
+              📋 ใช้ Standard Array (15,14,13,12,10,8) โดยไม่กำหนด stat
+            </button>
+          </div>
+
+          <!-- TAB 1: Point Buy -->
+          <div class="tab-panel" id="htab1">
+            <div style="background:var(--bg-secondary);border:1px solid var(--border-gold);border-radius:6px;padding:10px;margin-bottom:1rem;text-align:center">
+              <div style="font-family:'Cinzel',serif;font-size:0.75rem;color:var(--text-muted);margin-bottom:4px">Points Remaining</div>
+              <div style="font-family:'Cinzel',serif;font-size:1.8rem;color:var(--gold)" id="pbPointsLeft">27</div>
+              <div style="font-size:0.72rem;color:var(--text-muted)">Point Buy Budget: 27 points</div>
+            </div>
+            <div id="pbGrid">
+              ${ABILITIES.map(ab => `
+                <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+                  <span style="font-family:'Cinzel',serif;font-size:0.75rem;min-width:35px;color:var(--gold)">${ab}</span>
+                  <button onclick="pbAdjust('${ab}',-1)" class="btn btn-ghost btn-sm btn-icon">−</button>
+                  <span style="font-family:'Cinzel',serif;font-size:1.1rem;min-width:28px;text-align:center" id="pb_${ab}">10</span>
+                  <button onclick="pbAdjust('${ab}',+1)" class="btn btn-ghost btn-sm btn-icon">+</button>
+                  <div style="flex:1">
+                    <div style="font-size:0.7rem;color:var(--text-muted)">${AB_DESC[ab].short} · Mod: <span id="pbmod_${ab}">${modStr(getMod(10))}</span></div>
+                  </div>
+                </div>`).join('')}
+            </div>
+            <button class="btn btn-gold w-full mt-2" onclick="applyPointBuy()">✓ ใช้ค่า Point Buy</button>
+          </div>
+
+          <!-- TAB 2: Guide -->
+          <div class="tab-panel" id="htab2">
+            <div style="font-size:0.85rem;line-height:1.6">
+              ${ABILITIES.map(ab => `
+                <div style="border:1px solid var(--border);border-radius:6px;padding:10px;margin-bottom:6px">
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+                    <span style="font-family:'Cinzel',serif;font-size:0.9rem;color:var(--gold)">${ab}</span>
+                    <span style="font-size:0.72rem;color:var(--text-secondary)">${AB_DESC[ab].short}</span>
+                  </div>
+                  <div style="font-size:0.82rem;color:var(--text-secondary)">${AB_DESC[ab].desc}</div>
+                  <div style="margin-top:6px;display:flex;gap:4px;flex-wrap:wrap">
+                    ${Object.entries(CLASS_STATS).filter(([,s])=>
+                      Object.entries(s).filter(([k])=>ABILITIES.includes(k)).sort((a,b)=>b[1]-a[1])[0][0]===ab
+                    ).map(([cl])=>`<span class="badge badge-gold" style="font-size:0.65rem">${cl}</span>`).join('')}
+                  </div>
+                </div>`).join('')}
+            </div>
+          </div>`;
+      }
+
+      // Inject modal HTML dynamically
+      let modal = document.getElementById('abilityHelperModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'abilityHelperModal';
+        modal.className = 'modal-overlay';
+        modal.onclick = e => { if (e.target === modal) modal.classList.add('hidden'); };
+        document.body.appendChild(modal);
+      }
+
+      modal.innerHTML = `
+        <div class="modal" style="max-width:580px;width:95%">
+          <div class="modal-header">
+            <span class="modal-title">✨ เลือก Ability Scores</span>
+            <button class="btn btn-ghost btn-sm btn-icon" onclick="document.getElementById('abilityHelperModal').classList.add('hidden')">×</button>
+          </div>
+          ${renderHelperContent()}
+        </div>`;
+      modal.classList.remove('hidden');
+
+      // Init point buy display
+      updatePBDisplay();
+    }
+
+    function switchHelperTab(n) {
+      document.querySelectorAll('#abilityHelperModal .tab-btn').forEach((b,i) => b.classList.toggle('active', i===n));
+      document.querySelectorAll('#abilityHelperModal .tab-panel').forEach((p,i) => p.classList.toggle('active', i===n));
+    }
+
+    // Apply class recommended stats
+    function applyClassRec(cls) {
+      const stats = CLASS_STATS[cls]; if (!stats) return;
+      const c = current(); if (!c) return;
+      ABILITIES.forEach(ab => { if (stats[ab]) c.abilities[ab] = stats[ab]; });
+      save();
+      document.getElementById('abilityHelperModal').classList.add('hidden');
+      renderSheet();
+      switchCharTab(0);
+      toast(`ใช้ค่าแนะนำสำหรับ ${cls} แล้ว ✓`, 'success');
+    }
+
+    function applyStandardArray() {
+      const c = current(); if (!c) return;
+      const vals = [...STANDARD_ARRAY];
+      ABILITIES.forEach((ab, i) => { c.abilities[ab] = vals[i]; });
+      save();
+      document.getElementById('abilityHelperModal').classList.add('hidden');
+      renderSheet();
+      switchCharTab(0);
+      toast('ใช้ Standard Array แล้ว — ปรับเองตามใจได้', 'info');
+    }
+
+    // Point Buy
+    let pbScores = { STR:10, DEX:10, CON:10, INT:10, WIS:10, CHA:10 };
+
+    function pbAdjust(ab, delta) {
+      const newVal = (pbScores[ab] || 10) + delta;
+      if (newVal < 8 || newVal > 15) return;
+      const newScores = { ...pbScores, [ab]: newVal };
+      const cost = Object.values(newScores).reduce((s,v) => s + (POINT_BUY_COSTS[v]??99), 0);
+      if (cost > 27) { toast('Points หมดแล้ว (max 27)', 'error'); return; }
+      pbScores = newScores;
+      updatePBDisplay();
+    }
+
+    function updatePBDisplay() {
+      const c = current();
+      if (c) pbScores = { ...c.abilities };
+      const cost = Object.values(pbScores).reduce((s,v) => s + (POINT_BUY_COSTS[Math.min(v,15)]??0), 0);
+      const remaining = 27 - cost;
+      const el = document.getElementById('pbPointsLeft');
+      if (el) {
+        el.textContent = remaining;
+        el.style.color = remaining < 0 ? 'var(--danger-light)' : remaining === 0 ? 'var(--success-light)' : 'var(--gold)';
+      }
+      ABILITIES.forEach(ab => {
+        const scoreEl = document.getElementById('pb_' + ab);
+        const modEl = document.getElementById('pbmod_' + ab);
+        if (scoreEl) scoreEl.textContent = pbScores[ab] || 10;
+        if (modEl) modEl.textContent = modStr(getMod(pbScores[ab] || 10));
+      });
+    }
+
+    function applyPointBuy() {
+      const c = current(); if (!c) return;
+      ABILITIES.forEach(ab => { c.abilities[ab] = pbScores[ab] || 10; });
+      save();
+      document.getElementById('abilityHelperModal').classList.add('hidden');
+      renderSheet();
+      switchCharTab(0);
+      toast('ใช้ค่า Point Buy แล้ว ✓', 'success');
+    }
+
+    // Init
+    renderCharList();
+    if (currentId && characters.find(c => c.id === currentId)) {
+      renderSheet();
+    } else if (characters.length > 0) {
+      currentId = characters[0].id;
+      Storage.set('currentCharId', currentId);
+      renderSheet();
+    }
+  </script>
+</body>
+</html>
